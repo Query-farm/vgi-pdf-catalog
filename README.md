@@ -72,19 +72,19 @@ test runner and the metadata checker).
 make build
 ```
 
-Then open DuckDB 2.0 or [Haybarn](https://query.farm/products/haybarn) and attach the
+Then open DuckDB 2.0.1+ or [Haybarn](https://query.farm/products/haybarn) and attach the
 worker. `LOCATION` is the command DuckDB runs to start it; use an absolute path,
 because a relative one resolves against DuckDB's working directory.
 
-**DuckDB 2.0:**
+**DuckDB 2.0.1 or newer:**
 
 ```sql
-SET allow_extension_repositories = 'allowed';
-CREATE EXTENSION REPOSITORY IF NOT EXISTS query_farm WITH PREFIX 'https://duckdb-extensions.query.farm';
-INSTALL vgi FROM query_farm;
-LOAD vgi FROM query_farm;
+CREATE EXTENSION REPOSITORY IF NOT EXISTS query.farm;
+INSTALL AND LOAD vgi FROM query.farm;
 ATTACH 'starter' (TYPE vgi, LOCATION '/abs/path/to/vgi-starter-python/.venv/bin/vgi-starter-worker');
 ```
+
+In later DuckDB sessions, use `LOAD vgi FROM query.farm;` before attaching.
 
 **Haybarn 2.0.1 or newer** (`uvx haybarn-cli`; Haybarn 2.0.0 loads an older `vgi` extension that
 can't attach this worker):
@@ -111,7 +111,7 @@ FROM starter.main.fetch_items('https://vgi-starter-api.query-farm.services/v1')
 GROUP BY category ORDER BY category;
 ```
 
-If an older cached extension misbehaves, refresh it with `FORCE INSTALL vgi FROM query_farm;`
+If an older cached extension misbehaves, refresh it with `FORCE INSTALL vgi FROM query.farm;`
 (DuckDB) or `FORCE INSTALL vgi FROM community;` (Haybarn).
 
 ## Using it in a pipeline
