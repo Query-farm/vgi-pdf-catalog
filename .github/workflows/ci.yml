@@ -37,6 +37,18 @@ jobs:
       - run: make lint
       - run: make test-unit
 
+  installed-wheel:
+    name: Installed wheel, stock DuckDB and provider fixtures
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.14"
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng
+      - run: make test-wheel
+
   integration:
     name: SQL tests (${{ matrix.os }}, ${{ matrix.transport }})
     runs-on: ${{ matrix.os }}
@@ -44,11 +56,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # template-only:start
-        os: [ubuntu-latest, macos-latest, windows-latest]
-        # template-only:end
         # macOS minutes cost 10x on private repos; add macos-latest here when you need it.
-        # fork-only: os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
         transport: [stdio, launch, http]
         exclude:
           - os: windows-latest
@@ -71,7 +80,7 @@ jobs:
         run: |
           if [ "$RUNNER_OS" = "Windows" ]; then bin="$PWD/.venv/Scripts"; tools="$PWD/.tools/Scripts"; exe=.exe
           else bin="$PWD/.venv/bin"; tools="$PWD/.tools/bin"; exe=""; fi
-          export WORKER="$bin/vgi-starter-worker$exe"
+          export WORKER="$bin/vgi-pdf-catalog-worker$exe"
           export HAYBARN_UNITTEST="$tools/haybarn-unittest$exe"
           export RECIPES_WORKER="$bin/python$exe $PWD/examples/run.py"
           if [ "$RUNNER_OS" = "Windows" ]; then
@@ -98,7 +107,7 @@ jobs:
         run: python3 -c 'import tomllib; print("fail_on=" + tomllib.load(open("vgi-lint.toml", "rb")).get("fail_on", "error"))' >> "$GITHUB_OUTPUT"
       - uses: Query-farm/vgi-lint-check@v2
         with:
-          location: ${{ github.workspace }}/.venv/bin/vgi-starter-worker
+          location: ${{ github.workspace }}/.venv/bin/vgi-pdf-catalog-worker
           # Set in vgi-lint.toml, so local runs and CI agree.
           fail-on: ${{ steps.lintcfg.outputs.fail_on }}
           # Set to false if your examples need real credentials or network access.

@@ -1,16 +1,70 @@
-# Private graders for the public vgi.agent_test_tasks in the worker's catalog metadata.
-# `vgi-lint lint --ai` runs an agent on each prompt and grades it with check_sql.
-# See https://github.com/Query-farm/vgi-lint-check (VGI920).
 tasks:
-  - name: formal_greeting
-    reference_sql: SELECT starter.main.greet('Grace', 'formal') AS greeting
-  - name: sum_of_squares
-    reference_sql: SELECT sum(squared) AS total FROM starter.main.sequence_table(10)
-  - name: stepped_sequence
-    reference_sql: SELECT n FROM starter.main.sequence_table(4, step := 5) ORDER BY n
-  # Reads the public demo API (https://vgi-starter-api.query-farm.services/v1).
-  - name: items_per_category
-    check_sql: >-
-      SELECT count(*) = 3 AND sum(items) = 25
-      FROM (SELECT category, count(*) AS items
-            FROM starter.main.fetch_items('https://vgi-starter-api.query-farm.services/v1') GROUP BY category)
+  - name: report_pages
+    reference_sql: SELECT count(*) FROM pdf_catalog.main.pages WHERE has_text
+  - name: table_width
+    reference_sql: SELECT column_count FROM pdf_catalog.main.tables WHERE page = 1 AND table_no = 1
+  - name: apple_units
+    reference_sql: SELECT value FROM pdf_catalog.main.cells WHERE page = 1 AND table_no = 1 AND row_no = 2 AND col_no = 2
+  - name: title
+    reference_sql: SELECT value FROM pdf_catalog.main.metadata WHERE property = 'Title'
+  - name: orders
+    reference_sql: SELECT DISTINCT page FROM pdf_catalog.main.words WHERE text = 'Apples' ORDER BY page
+  - name: sales_change
+    reference_sql: >-
+      SELECT a.product, b.units::INT - a.units::INT AS growth
+      FROM pdf_catalog.main.page_1_table_1 a
+      JOIN pdf_catalog.main.page_2_table_1 b USING (product)
+      ORDER BY growth DESC, a.product LIMIT 1
+  - name: summary
+    reference_sql: SELECT page_count, dataset_count FROM pdf_catalog.main.document
+  - name: revenue
+    reference_sql: SELECT _page, sum(units * unit_price) FROM pdf_catalog.main.data GROUP BY _page ORDER BY _page
+  - name: types
+    reference_sql: SELECT data_type FROM pdf_catalog.main.columns WHERE column_name='unit_price'
+  - name: returns
+    reference_sql: >-
+      SELECT page, line_no, x0 FROM pdf_catalog.main.search('returns')
+      ORDER BY page,line_no
+  - name: link_count
+    reference_sql: SELECT count(*) FROM pdf_catalog.main.links
+  - name: page_headings
+    reference_sql: SELECT page, text FROM pdf_catalog.main.lines WHERE line_no = 1 ORDER BY page
+  - name: grid_total
+    reference_sql: SELECT sum(units) FROM pdf_catalog.main.read_table(2, 1)
+  - name: extracted_units
+    reference_sql: >-
+      SELECT _page, sum(units) FROM
+      (FROM pdf_catalog.extracted.page_001_table_01 UNION ALL FROM pdf_catalog.extracted.page_002_table_01)
+      GROUP BY _page ORDER BY _page
+  - name: label_units
+    reference_sql: SELECT units FROM pdf_catalog.main.read_table(2, 'sales') WHERE product='Apples'
+  - name: find_sales
+    reference_sql: SELECT page, locator FROM pdf_catalog.main.find_tables('sales') ORDER BY page, table_no
+  - name: document_label
+    reference_sql: SELECT sum(units) FROM pdf_catalog.main.read_table('Q2')
+  - name: headings
+    reference_sql: SELECT title,start_page FROM pdf_catalog.main.sections ORDER BY section_id
+  - name: element_count
+    reference_sql: SELECT count(*) FROM pdf_catalog.main.elements
+  - name: heading_count
+    reference_sql: SELECT count(*) FROM pdf_catalog.main.select_elements('//heading')
+  - name: q1_text
+    reference_sql: SELECT text FROM pdf_catalog.main.read_section('Orchard sales / Q1') WHERE element_type='paragraph'
+  - name: fields
+    reference_sql: SELECT page,name FROM pdf_catalog.main.fields ORDER BY page,name
+  - name: report_type
+    reference_sql: SELECT pdf_catalog.main.field('Report type')
+  - name: notes
+    reference_sql: SELECT page,text FROM pdf_catalog.main.footnotes ORDER BY element_id
+  - name: q2_note
+    reference_sql: SELECT text FROM pdf_catalog.main.table_notes('Q2')
+  - name: details
+    reference_sql: SELECT count(*) FROM pdf_catalog.main.row_roles WHERE row_type='detail'
+  - name: warnings
+    reference_sql: SELECT count(*)=0 FROM pdf_catalog.main.extraction_issues WHERE severity='warning'
+  - name: extract_report_type
+    reference_sql: SELECT value, status, line_no FROM pdf_catalog.main.extract_fields('Report type', page := 1)
+  - name: typed_grid
+    reference_sql: >-
+      SELECT product, units FROM pdf_catalog.main.extract_data('Q2', page := 2,
+      columns := {'product':'VARCHAR','units':'INTEGER'}) ORDER BY product

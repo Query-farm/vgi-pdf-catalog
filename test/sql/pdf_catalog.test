@@ -1,0 +1,367 @@
+# name: test/sql/pdf_catalog.test
+# description: Read the bundled two-page sales report through every transport.
+# group: [pdf_catalog]
+
+require vgi
+
+require-env PDF_CATALOG_WORKER
+
+statement ok
+ATTACH 'pdf_catalog' AS report (TYPE vgi, LOCATION '{PDF_CATALOG_WORKER}');
+
+query T
+SELECT value FROM report.main.metadata WHERE property = 'Title';
+----
+Orchard quarterly sales
+
+query II
+SELECT page, count(*) FROM report.words WHERE text='Apples' GROUP BY page ORDER BY page;
+----
+1	1
+2	1
+
+query I
+SELECT page FROM report.pages WHERE text ILIKE '%Returns are excluded%' ORDER BY page;
+----
+1
+2
+
+query ITII
+SELECT page, table_name, row_count, column_count FROM report.tables ORDER BY page;
+----
+1	page_1_table_1	4	3
+2	page_2_table_1	4	3
+
+query T
+SELECT table_name FROM information_schema.tables WHERE table_catalog='report' AND table_schema='main' ORDER BY table_name;
+----
+cells
+columns
+data
+document
+elements
+extraction_issues
+fields
+footnotes
+lines
+links
+metadata
+page_1_table_1
+page_2_table_1
+pages
+row_roles
+sections
+tables
+words
+
+query ITT
+SELECT page, label, label_source FROM report.tables ORDER BY page;
+----
+1	Orchard sales / Q1	nearby_heading
+2	Orchard sales / Q2	nearby_heading
+
+query IIIR
+SELECT _page, _table, sum(units), sum(units * unit_price)
+FROM report.read_table(2, 'SaLeS') GROUP BY _page, _table;
+----
+2	1	32	127.00
+
+statement error
+SELECT * FROM report.read_table(1, 'Q2');
+----
+<REGEX>:.*No matching table label.*
+
+query IIT
+SELECT page, table_no, locator FROM report.find_tables('sales') ORDER BY page;
+----
+1	1	/document/page[1]/table[1]
+2	1	/document/page[2]/table[1]
+
+query I
+SELECT count(*) FROM report.find_tables('missing');
+----
+0
+
+query II
+SELECT _page, sum(units) FROM report.read_table('Q2') GROUP BY _page;
+----
+2	32
+
+query I
+SELECT sum(units) FROM report.read_table('sales', page := 1);
+----
+25
+
+query I
+SELECT sum(units) FROM report.read_table('//table[contains(@label,"q2")]');
+----
+32
+
+query II
+SELECT page, table_no FROM report.find_tables('//table[column/@name="unit_price"]', page := 2);
+----
+2	1
+
+statement ok
+SET VARIABLE pdf_locator = (SELECT locator FROM report.find_tables('Q1'));
+
+query ITT
+SELECT _row, column_1, column_3 FROM report.read_table(getvariable('pdf_locator'),
+    header_row := 0, last_row := 2, all_varchar := true) ORDER BY _row;
+----
+1	Product	Unit price
+2	Apples	3.50
+
+statement error
+SELECT * FROM report.read_table('sales');
+----
+<REGEX>:.*Ambiguous table selector.*
+
+statement error
+SELECT * FROM report.read_table('missing');
+----
+<REGEX>:.*No matching table.*
+
+statement error
+SELECT * FROM report.find_tables('/document/page[0]/table[1]');
+----
+<REGEX>:.*Invalid table path.*
+
+query T
+SHOW TABLES FROM report.extracted;
+----
+page_001_table_01
+page_002_table_01
+
+query TTT
+SELECT extracted_name, table_name, data_table FROM report.main.tables ORDER BY page;
+----
+page_001_table_01	page_1_table_1	data
+page_002_table_01	page_2_table_1	data
+
+query IIITIR
+SELECT _page, _table, _row, product, units, unit_price FROM report.extracted.page_001_table_01 ORDER BY _row;
+----
+1	1	2	Apples	12	3.5
+1	1	3	Pears	8	4
+1	1	4	Plums	5	5.25
+
+query ITT
+SELECT sum(units), typeof(sum(units)), typeof(min(unit_price)) FROM report.extracted.page_002_table_01;
+----
+32	HUGEINT	DECIMAL(18,2)
+
+query IR
+SELECT sum(units), sum(units*unit_price)
+FROM report.read_table(2, 1, strategy := 'text', x0 := 60, top := 176, x1 := 514, bottom := 320);
+----
+32	127.00
+
+statement error
+SELECT * FROM report.read_table(2, 1, strategy := 'text', top := 320, bottom := 176);
+----
+<REGEX>:.*
+
+statement error
+DELETE FROM report.extracted.page_002_table_01;
+----
+<REGEX>:.*
+
+query TTT
+SELECT value, column_name, typeof(value) FROM report.cells WHERE page=1 AND row_no=1 AND col_no=3;
+----
+Unit price	unit_price	VARCHAR
+
+# User tables sharing a name must never change the result of a PDF scan.
+statement ok
+CREATE TEMP TABLE cells AS SELECT 1 AS unrelated;
+
+query TIII
+SELECT a.product, a.units::INT, b.units::INT, b.units::INT - a.units::INT AS change
+FROM report.page_1_table_1 a JOIN report.page_2_table_1 b USING (product)
+ORDER BY change DESC, a.product;
+----
+Apples	12	17	5
+Pears	8	9	1
+Plums	5	6	1
+
+query IR
+SELECT _page, sum(units::INT * unit_price::DECIMAL(10,2)) FROM report.page_1_table_1 GROUP BY _page;
+----
+1	100.25
+
+query IIII
+SELECT page_count, table_count, dataset_count, pages_without_text FROM report.document;
+----
+2	2	1	0
+
+query TTTT
+SELECT typeof(r.units), typeof(r.unit_price), typeof(d.units), typeof(d.unit_price)
+FROM report.page_1_table_1 r CROSS JOIN report.data d LIMIT 1;
+----
+VARCHAR	VARCHAR	BIGINT	DECIMAL(18,2)
+
+query IR
+SELECT _page, sum(units * unit_price) FROM report.data GROUP BY _page ORDER BY _page;
+----
+1	100.25
+2	127.00
+
+query TTI
+SELECT column_name, data_type, null_count FROM report.columns ORDER BY col_no;
+----
+product	VARCHAR	0
+units	BIGINT	0
+unit_price	DECIMAL(18,2)	0
+
+query IIT
+SELECT c.page, c.row_no, c.value FROM report.data d
+JOIN report.cells c ON (d._page, d._table, d._row) = (c.page, c.table_no, c.row_no)
+WHERE d.product = 'Apples' AND c.column_name = 'unit_price' ORDER BY c.page;
+----
+1	2	3.50
+2	2	3.50
+
+query II
+SELECT page, line_no FROM report.search('ReTuRnS', page := 2, context := 1) s
+JOIN report.lines l USING (page, line_no)
+WHERE s.text = l.text AND s.x0 = l.x0 AND s.bottom = l.bottom AND contains(s.excerpt, 'Plums 6');
+----
+2	7
+
+query I
+SELECT count(*) FROM report.search('no matches here');
+----
+0
+
+query IIITI
+SELECT _page, _table, _row, product, units FROM report.read_table(2, 1) ORDER BY _row;
+----
+2	1	2	Apples	17
+2	1	3	Pears	9
+2	1	4	Plums	6
+
+query ITTT
+SELECT _row, column_1, column_2, column_3
+FROM report.read_table(1, 1, header_row := 0, all_varchar := true, last_row := 2)
+ORDER BY _row;
+----
+1	Product	Units	Unit price
+2	Apples	12	3.50
+
+query IR
+SELECT sum(units), sum(units*unit_price)
+FROM report.read_table(2, 1, strategy := 'text', header_row := 3, last_row := 6);
+----
+32	127.00
+
+query I
+SELECT count(*) FROM report.read_table(1, 1, header_row := 4);
+----
+0
+
+statement ok
+SET VARIABLE last_pdf_page = (SELECT max(page) FROM report.tables);
+
+query I
+SELECT sum(units) FROM report.read_table(getvariable('last_pdf_page'), 1);
+----
+32
+
+statement error
+SELECT * FROM report.read_table(1, 9);
+----
+<REGEX>:.*
+
+statement error
+SELECT * FROM report.read_table(1, 1, header_row := 5);
+----
+<REGEX>:.*
+
+statement error
+SELECT * FROM report.read_table(1, 1, last_row := 2, header_row := 3);
+----
+<REGEX>:.*
+
+statement error
+DELETE FROM report.cells;
+----
+<REGEX>:.*
+
+query II
+SELECT start_page, end_page FROM report.sections ORDER BY section_id;
+----
+1	1
+2	2
+
+query I
+SELECT count(*) FROM report.read_section('Orchard sales / Q1');
+----
+4
+
+query I
+SELECT count(*) FROM report.select_elements('//heading');
+----
+2
+
+query I
+SELECT count(*) FROM report.table_notes('Q2');
+----
+1
+
+query T
+SELECT report.field('Report type');
+----
+Fictional sales example
+
+query I
+SELECT sum(units) FROM report.read_table('//section[@name="Orchard sales / Q1"]//table[1]', stitch := true);
+----
+25
+
+query I
+SELECT count(*) FROM report.search('wholesale orders', mode := 'ranked') WHERE score > 0;
+----
+2
+
+query T
+SELECT unit FROM report.columns WHERE column_name = 'unit_price';
+----
+USD
+
+query TTT
+SELECT name, value, status FROM report.extract_fields('Report type, Missing', page := 1) ORDER BY name;
+----
+Missing	NULL	missing
+Report type	Fictional sales example	exact
+
+query TI
+SELECT text_source, count(*) FROM report.pages WHERE ocr_confidence IS NULL GROUP BY text_source;
+----
+embedded	2
+
+query TI
+SELECT product, units FROM report.extract_data('Q2', page := 2,
+  columns := {'product':'VARCHAR','units':'INTEGER'}) ORDER BY product;
+----
+Apples	17
+Pears	9
+Plums	6
+
+statement error
+SELECT * FROM report.extract_fields('Supplier', method := 'vision');
+----
+<REGEX>:.*
+
+statement error
+SELECT * FROM report.read_table('Q2', method := 'vision');
+----
+<REGEX>:.*
+
+statement error
+SELECT * FROM report.extract_data('Q2', page := 2, columns := {'units':'DATE'});
+----
+<REGEX>:.*
+
+statement ok
+DETACH report;

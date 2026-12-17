@@ -1,0 +1,1680 @@
+{
+  "revision": "7f0115a4b758a71d6473b8d085751692da2fef98",
+  "model": "qwen3-vl:4b-instruct",
+  "model_digest": "84f7ed8042fa7cdbd902f7dcb7d0370e032095047cc3244179f263b77b5bc318",
+  "question": "Total price (grand total, amount only, preserve separators)",
+  "summary": {
+    "receipts": 200,
+    "annotated": 193,
+    "unannotated": 7,
+    "exact": 181,
+    "ocr_contains_reference": 94,
+    "errors": 0,
+    "by_evidence": {
+      "quoted": {
+        "annotated": 44,
+        "exact": 43
+      },
+      "vision_only": {
+        "annotated": 149,
+        "exact": 138
+      }
+    },
+    "discrepancies": {
+      "same_digits": 8,
+      "cash_digits": 2,
+      "other_digits": 2,
+      "no_digits": 0
+    }
+  },
+  "splits": {
+    "test": {
+      "receipts": 100,
+      "annotated": 95,
+      "unannotated": 5,
+      "exact": 88,
+      "ocr_contains_reference": 44,
+      "errors": 0,
+      "by_evidence": {
+        "quoted": {
+          "annotated": 16,
+          "exact": 16
+        },
+        "vision_only": {
+          "annotated": 79,
+          "exact": 72
+        }
+      },
+      "discrepancies": {
+        "same_digits": 4,
+        "cash_digits": 2,
+        "other_digits": 1,
+        "no_digits": 0
+      }
+    },
+    "validation": {
+      "receipts": 100,
+      "annotated": 98,
+      "unannotated": 2,
+      "exact": 93,
+      "ocr_contains_reference": 50,
+      "errors": 0,
+      "by_evidence": {
+        "quoted": {
+          "annotated": 28,
+          "exact": 27
+        },
+        "vision_only": {
+          "annotated": 70,
+          "exact": 66
+        }
+      },
+      "discrepancies": {
+        "same_digits": 4,
+        "cash_digits": 0,
+        "other_digits": 1,
+        "no_digits": 0
+      }
+    }
+  },
+  "results": [
+    {
+      "split": "test",
+      "index": 0,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 1,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 2,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": false,
+      "ocr_contains_value": true,
+      "discrepancy": "same_digits"
+    },
+    {
+      "split": "test",
+      "index": 3,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 4,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 5,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 6,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 7,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 8,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 9,
+      "annotated": false,
+      "status": "quoted"
+    },
+    {
+      "split": "test",
+      "index": 10,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 11,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 12,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 13,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": false,
+      "ocr_contains_value": false,
+      "discrepancy": "same_digits"
+    },
+    {
+      "split": "test",
+      "index": 14,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 15,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 16,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 17,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 18,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 19,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 20,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 21,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 22,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 23,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 24,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 25,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 26,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 27,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 28,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 29,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 30,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 31,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 32,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 33,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 34,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 35,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 36,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 37,
+      "annotated": false,
+      "status": "quoted"
+    },
+    {
+      "split": "test",
+      "index": 38,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 39,
+      "annotated": false,
+      "status": "vision_only"
+    },
+    {
+      "split": "test",
+      "index": 40,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 41,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 42,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 43,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 44,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 45,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": false,
+      "ocr_contains_value": false,
+      "discrepancy": "same_digits"
+    },
+    {
+      "split": "test",
+      "index": 46,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 47,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 48,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 49,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 50,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 51,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 52,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 53,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 54,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 55,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 56,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 57,
+      "annotated": false,
+      "status": "vision_only"
+    },
+    {
+      "split": "test",
+      "index": 58,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 59,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 60,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 61,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 62,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 63,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 64,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 65,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 66,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 67,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 68,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 69,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 70,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 71,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 72,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 73,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 74,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 75,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 76,
+      "annotated": false,
+      "status": "vision_only"
+    },
+    {
+      "split": "test",
+      "index": 77,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 78,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": false,
+      "ocr_contains_value": false,
+      "discrepancy": "other_digits"
+    },
+    {
+      "split": "test",
+      "index": 79,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 80,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 81,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 82,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 83,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": false,
+      "ocr_contains_value": false,
+      "discrepancy": "cash_digits"
+    },
+    {
+      "split": "test",
+      "index": 84,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 85,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 86,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 87,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 88,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 89,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": false,
+      "ocr_contains_value": false,
+      "discrepancy": "same_digits"
+    },
+    {
+      "split": "test",
+      "index": 90,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 91,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 92,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 93,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 94,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 95,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": false,
+      "ocr_contains_value": false,
+      "discrepancy": "cash_digits"
+    },
+    {
+      "split": "test",
+      "index": 96,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "test",
+      "index": 97,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 98,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "test",
+      "index": 99,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 0,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 1,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 2,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 3,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 4,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 5,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 6,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 7,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 8,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 9,
+      "annotated": true,
+      "status": "quoted",
+      "correct": false,
+      "ocr_contains_value": false,
+      "discrepancy": "same_digits"
+    },
+    {
+      "split": "validation",
+      "index": 10,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 11,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 12,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 13,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 14,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 15,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 16,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": false,
+      "ocr_contains_value": false,
+      "discrepancy": "same_digits"
+    },
+    {
+      "split": "validation",
+      "index": 17,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": false,
+      "ocr_contains_value": true,
+      "discrepancy": "same_digits"
+    },
+    {
+      "split": "validation",
+      "index": 18,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 19,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 20,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 21,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 22,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 23,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 24,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 25,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 26,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 27,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 28,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 29,
+      "annotated": false,
+      "status": "vision_only"
+    },
+    {
+      "split": "validation",
+      "index": 30,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 31,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 32,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 33,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 34,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 35,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 36,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 37,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 38,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": false,
+      "ocr_contains_value": false,
+      "discrepancy": "same_digits"
+    },
+    {
+      "split": "validation",
+      "index": 39,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 40,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 41,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 42,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 43,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 44,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 45,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 46,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 47,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 48,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 49,
+      "annotated": false,
+      "status": "vision_only"
+    },
+    {
+      "split": "validation",
+      "index": 50,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 51,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 52,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 53,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 54,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 55,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 56,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 57,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 58,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 59,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 60,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 61,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 62,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 63,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 64,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 65,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 66,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 67,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 68,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 69,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 70,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 71,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 72,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 73,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 74,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 75,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 76,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 77,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 78,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 79,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 80,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 81,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 82,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 83,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 84,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 85,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 86,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 87,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 88,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 89,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 90,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 91,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 92,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 93,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 94,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 95,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 96,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": false
+    },
+    {
+      "split": "validation",
+      "index": 97,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": false,
+      "ocr_contains_value": true,
+      "discrepancy": "other_digits"
+    },
+    {
+      "split": "validation",
+      "index": 98,
+      "annotated": true,
+      "status": "quoted",
+      "correct": true,
+      "ocr_contains_value": true
+    },
+    {
+      "split": "validation",
+      "index": 99,
+      "annotated": true,
+      "status": "vision_only",
+      "correct": true,
+      "ocr_contains_value": true
+    }
+  ]
+}

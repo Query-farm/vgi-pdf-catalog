@@ -8,9 +8,8 @@ FROM python:3.14-slim
 
 ARG VERSION=0.0.0
 ARG GIT_COMMIT=unknown
-LABEL org.opencontainers.image.title="vgi-starter-worker" \
-      org.opencontainers.image.description="A VGI worker for DuckDB" \
-      org.opencontainers.image.source="https://github.com/Query-farm/vgi-starter-python" \
+LABEL org.opencontainers.image.title="vgi-pdf-catalog-worker" \
+      org.opencontainers.image.description="Read PDF catalogs locally in DuckDB using VGI" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${GIT_COMMIT}" \
       org.opencontainers.image.licenses="0BSD"
@@ -18,10 +17,11 @@ LABEL org.opencontainers.image.title="vgi-starter-worker" \
 ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 PORT=8000
 WORKDIR /app
 
-COPY --from=ghcr.io/astral-sh/uv:0.9 /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.11.7 /uv /usr/local/bin/uv
 COPY pyproject.toml uv.lock README.md LICENSE ./
 COPY src ./src
-RUN uv pip install --system --no-cache . && rm /usr/local/bin/uv
+RUN uv sync --locked --no-dev --no-editable --no-cache && rm /usr/local/bin/uv
+ENV PATH="/app/.venv/bin:${PATH}"
 
 # Run as an unprivileged user.
 RUN useradd --create-home --uid 10001 worker

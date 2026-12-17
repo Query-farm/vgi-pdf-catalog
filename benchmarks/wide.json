@@ -1,0 +1,898 @@
+{
+  "failures": {},
+  "fixtures": {
+    "pdfplumber/150109DSP-Milw-505-90D.pdf": {
+      "grids": 1,
+      "links": 0,
+      "pages": 2,
+      "words": 1052
+    },
+    "pdfplumber/2023-06-20-PV.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 2,
+      "words": 318
+    },
+    "pdfplumber/4591020179783680.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 4
+    },
+    "pdfplumber/4646567755972608.pdf": {
+      "rejected": "Could not parse PDF structure"
+    },
+    "pdfplumber/4652594248613888.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 1
+    },
+    "pdfplumber/4691742750474240.pdf": {
+      "rejected": "Could not parse PDF structure"
+    },
+    "pdfplumber/4715311080734720.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 3
+    },
+    "pdfplumber/4736668896133120.pdf": {
+      "rejected": "Could not parse PDF structure"
+    },
+    "pdfplumber/4833695495684096.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 2,
+      "words": 7
+    },
+    "pdfplumber/4927662560968704.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 0
+    },
+    "pdfplumber/5177159198507008.pdf": {
+      "rejected": "Could not parse PDF structure"
+    },
+    "pdfplumber/5317294594523136.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 3
+    },
+    "pdfplumber/5452007745323008.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 8
+    },
+    "pdfplumber/5592736912179200.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 3
+    },
+    "pdfplumber/5809779695484928.pdf": {
+      "rejected": "Could not parse PDF structure"
+    },
+    "pdfplumber/5903429863538688.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 3
+    },
+    "pdfplumber/5914823472250880.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 0
+    },
+    "pdfplumber/6013812888633344.pdf": {
+      "rejected": "Could not parse PDF structure"
+    },
+    "pdfplumber/6085913544818688.pdf": {
+      "rejected": "Expected a PDF"
+    },
+    "pdfplumber/6400141380878336.pdf": {
+      "rejected": "Expected a PDF"
+    },
+    "pdfplumber/6515565732102144.pdf": {
+      "rejected": "Could not parse PDF structure"
+    },
+    "pdfplumber/WARN-Report-for-7-1-2015-to-03-25-2016.pdf": {
+      "grids": 17,
+      "links": 0,
+      "pages": 16,
+      "words": 17368
+    },
+    "pdfplumber/ag-energy-round-up-2017-02-24.pdf": {
+      "grids": 1,
+      "links": 28,
+      "pages": 1,
+      "words": 504
+    },
+    "pdfplumber/annotations-rotated-180.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 3
+    },
+    "pdfplumber/annotations-rotated-270.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 3
+    },
+    "pdfplumber/annotations-rotated-90.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 3
+    },
+    "pdfplumber/annotations-unicode-issues.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 6
+    },
+    "pdfplumber/annotations.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 3
+    },
+    "pdfplumber/background-checks.pdf": {
+      "grids": 1,
+      "links": 0,
+      "pages": 1,
+      "words": 1499
+    },
+    "pdfplumber/ca-warn-report.pdf": {
+      "grids": 17,
+      "links": 0,
+      "pages": 16,
+      "words": 17368
+    },
+    "pdfplumber/chelsea_pdta.pdf": {
+      "grids": 87,
+      "links": 0,
+      "pages": 65,
+      "words": 12922
+    },
+    "pdfplumber/cupertino_usd_4-6-16.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 481
+    },
+    "pdfplumber/empty.pdf": {
+      "rejected": "Expected a PDF"
+    },
+    "pdfplumber/extra-attrs-example.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 1
+    },
+    "pdfplumber/federal-register-2020-17221.pdf": {
+      "grids": 2,
+      "links": 35,
+      "pages": 15,
+      "words": 8850
+    },
+    "pdfplumber/figure_structure.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 27
+    },
+    "pdfplumber/hello_structure.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 2,
+      "words": 9
+    },
+    "pdfplumber/image_structure.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 7
+    },
+    "pdfplumber/issue-1054-example.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 10
+    },
+    "pdfplumber/issue-1114-dedupe-chars.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 13
+    },
+    "pdfplumber/issue-1147-example.pdf": {
+      "grids": 2,
+      "links": 11,
+      "pages": 1,
+      "words": 160
+    },
+    "pdfplumber/issue-1181.pdf": {
+      "grids": 4,
+      "links": 0,
+      "pages": 2,
+      "words": 48
+    },
+    "pdfplumber/issue-1279-example.pdf": {
+      "grids": 8,
+      "links": 0,
+      "pages": 1,
+      "words": 458
+    },
+    "pdfplumber/issue-13-151201DSP-Fond-581-90D.pdf": {
+      "grids": 1,
+      "links": 0,
+      "pages": 2,
+      "words": 1115
+    },
+    "pdfplumber/issue-140-example.pdf": {
+      "grids": 5,
+      "links": 0,
+      "pages": 1,
+      "words": 124
+    },
+    "pdfplumber/issue-192-example.pdf": {
+      "grids": 1,
+      "links": 0,
+      "pages": 1,
+      "words": 257
+    },
+    "pdfplumber/issue-203-decimalize.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 3,
+      "words": 0
+    },
+    "pdfplumber/issue-297-example.pdf": {
+      "rejected": "PDF has no pages"
+    },
+    "pdfplumber/issue-316-example.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 17,
+      "words": 4039
+    },
+    "pdfplumber/issue-33-lorem-ipsum.pdf": {
+      "grids": 2,
+      "links": 0,
+      "pages": 2,
+      "words": 677
+    },
+    "pdfplumber/issue-336-example.pdf": {
+      "grids": 3,
+      "links": 0,
+      "pages": 1,
+      "words": 155
+    },
+    "pdfplumber/issue-461-example.pdf": {
+      "grids": 1,
+      "links": 0,
+      "pages": 1,
+      "words": 137
+    },
+    "pdfplumber/issue-463-example.pdf": {
+      "grids": 3,
+      "links": 0,
+      "pages": 3,
+      "words": 253
+    },
+    "pdfplumber/issue-466-example.pdf": {
+      "grids": 2,
+      "links": 0,
+      "pages": 1,
+      "words": 87
+    },
+    "pdfplumber/issue-53-example.pdf": {
+      "grids": 5,
+      "links": 0,
+      "pages": 5,
+      "words": 1040
+    },
+    "pdfplumber/issue-598-example.pdf": {
+      "grids": 0,
+      "links": 1,
+      "pages": 1,
+      "words": 226
+    },
+    "pdfplumber/issue-67-example.pdf": {
+      "grids": 26,
+      "links": 0,
+      "pages": 22,
+      "words": 1229
+    },
+    "pdfplumber/issue-71-duplicate-chars-2.pdf": {
+      "grids": 42,
+      "links": 0,
+      "pages": 20,
+      "words": 6021
+    },
+    "pdfplumber/issue-71-duplicate-chars.pdf": {
+      "grids": 2,
+      "links": 0,
+      "pages": 2,
+      "words": 82
+    },
+    "pdfplumber/issue-842-example.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 16
+    },
+    "pdfplumber/issue-848.pdf": {
+      "grids": 16,
+      "links": 0,
+      "pages": 8,
+      "words": 3806
+    },
+    "pdfplumber/issue-90-example.pdf": {
+      "grids": 4,
+      "links": 0,
+      "pages": 1,
+      "words": 413
+    },
+    "pdfplumber/issue-905.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 1
+    },
+    "pdfplumber/issue-912.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 2,
+      "words": 165
+    },
+    "pdfplumber/issue-982-example.pdf": {
+      "grids": 0,
+      "links": 34,
+      "pages": 8,
+      "words": 3936
+    },
+    "pdfplumber/issue-987-test.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 5
+    },
+    "pdfplumber/la-precinct-bulletin-2014-p1.pdf": {
+      "grids": 1,
+      "links": 0,
+      "pages": 1,
+      "words": 403
+    },
+    "pdfplumber/line-char-render-example.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 6
+    },
+    "pdfplumber/malformed-from-issue-932.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 3
+    },
+    "pdfplumber/mcid_example.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 27
+    },
+    "pdfplumber/nics-background-checks-2015-11-rotated.pdf": {
+      "grids": 1,
+      "links": 0,
+      "pages": 1,
+      "words": 1499
+    },
+    "pdfplumber/nics-background-checks-2015-11.pdf": {
+      "grids": 1,
+      "links": 0,
+      "pages": 1,
+      "words": 1499
+    },
+    "pdfplumber/page-boxes-example.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 4
+    },
+    "pdfplumber/password-example.pdf": {
+      "rejected": "Password-protected"
+    },
+    "pdfplumber/pdf_structure.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 178
+    },
+    "pdfplumber/pdffill-demo.pdf": {
+      "grids": 0,
+      "links": 17,
+      "pages": 7,
+      "words": 291
+    },
+    "pdfplumber/pr-136-example.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 6,
+      "words": 438
+    },
+    "pdfplumber/pr-138-example.pdf": {
+      "grids": 4,
+      "links": 0,
+      "pages": 2,
+      "words": 1834
+    },
+    "pdfplumber/pr-88-example.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 25
+    },
+    "pdfplumber/san-jose-pd-firearm-sample.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 265
+    },
+    "pdfplumber/scotus-transcript-p1.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 147
+    },
+    "pdfplumber/senate-expenditures.pdf": {
+      "grids": 1,
+      "links": 0,
+      "pages": 1,
+      "words": 221
+    },
+    "pdfplumber/table-curves-example.pdf": {
+      "grids": 1,
+      "links": 0,
+      "pages": 1,
+      "words": 256
+    },
+    "pdfplumber/test-punkt.pdf": {
+      "grids": 0,
+      "links": 1,
+      "pages": 4,
+      "words": 10
+    },
+    "pdfplumber/word365_structure.pdf": {
+      "grids": 1,
+      "links": 0,
+      "pages": 1,
+      "words": 37
+    },
+    "tabula/12s0324.pdf": {
+      "grids": 2,
+      "links": 0,
+      "pages": 1,
+      "words": 887
+    },
+    "tabula/20.pdf": {
+      "grids": 1,
+      "links": 0,
+      "pages": 1,
+      "words": 155
+    },
+    "tabula/AnimalSounds.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 17
+    },
+    "tabula/AnimalSounds1.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 45
+    },
+    "tabula/MultiColumn.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 132
+    },
+    "tabula/Publication_of_award_of_Bids_for_Transport_Sector__August_2016.pdf": {
+      "grids": 5,
+      "links": 0,
+      "pages": 5,
+      "words": 1483
+    },
+    "tabula/S2MNCEbirdisland.pdf": {
+      "grids": 2,
+      "links": 0,
+      "pages": 2,
+      "words": 1063
+    },
+    "tabula/arabic.pdf": {
+      "grids": 2,
+      "links": 0,
+      "pages": 1,
+      "words": 28
+    },
+    "tabula/argentina_diputados_voting_record.pdf": {
+      "grids": 1,
+      "links": 0,
+      "pages": 1,
+      "words": 462
+    },
+    "tabula/campaign_donors.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 508
+    },
+    "tabula/china.pdf": {
+      "grids": 2,
+      "links": 0,
+      "pages": 1,
+      "words": 502
+    },
+    "tabula/cs-en-us-pbms.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 486
+    },
+    "tabula/encrypted.pdf": {
+      "rejected": "Password-protected"
+    },
+    "tabula/eu-002.pdf": {
+      "grids": 1,
+      "links": 0,
+      "pages": 2,
+      "words": 363
+    },
+    "tabula/eu-017.pdf": {
+      "grids": 2,
+      "links": 0,
+      "pages": 3,
+      "words": 742
+    },
+    "tabula/failing_sort.pdf": {
+      "grids": 1,
+      "links": 0,
+      "pages": 1,
+      "words": 386
+    },
+    "tabula/frx_2012_disclosure.pdf": {
+      "grids": 1,
+      "links": 0,
+      "pages": 1,
+      "words": 274
+    },
+    "tabula/indictb1h_14.pdf": {
+      "grids": 1,
+      "links": 0,
+      "pages": 1,
+      "words": 302
+    },
+    "tabula/jpeg2000.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 415
+    },
+    "tabula/labor.pdf": {
+      "grids": 0,
+      "links": 2,
+      "pages": 1,
+      "words": 546
+    },
+    "tabula/m27.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 2,
+      "words": 879
+    },
+    "tabula/mednine.pdf": {
+      "grids": 4,
+      "links": 0,
+      "pages": 4,
+      "words": 613
+    },
+    "tabula/npe_issue_206.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 140
+    },
+    "tabula/offense.pdf": {
+      "grids": 1,
+      "links": 0,
+      "pages": 1,
+      "words": 301
+    },
+    "tabula/puertos1.pdf": {
+      "grids": 4,
+      "links": 0,
+      "pages": 1,
+      "words": 440
+    },
+    "tabula/rotated_page.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 1,
+      "words": 577
+    },
+    "tabula/schools.pdf": {
+      "grids": 5,
+      "links": 0,
+      "pages": 5,
+      "words": 3325
+    },
+    "tabula/should_detect_rulings.pdf": {
+      "grids": 1,
+      "links": 0,
+      "pages": 1,
+      "words": 347
+    },
+    "tabula/sort_exception.pdf": {
+      "grids": 1,
+      "links": 1,
+      "pages": 1,
+      "words": 422
+    },
+    "tabula/spanning_cells.pdf": {
+      "grids": 2,
+      "links": 0,
+      "pages": 1,
+      "words": 251
+    },
+    "tabula/spreadsheet_no_bounding_frame.pdf": {
+      "grids": 1,
+      "links": 0,
+      "pages": 1,
+      "words": 277
+    },
+    "tabula/sydney_disclosure_contract.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 2,
+      "words": 320
+    },
+    "tabula/twotables.pdf": {
+      "grids": 2,
+      "links": 0,
+      "pages": 1,
+      "words": 117
+    },
+    "tabula/us-007.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 2,
+      "words": 885
+    },
+    "tabula/us-017.pdf": {
+      "grids": 1,
+      "links": 1,
+      "pages": 4,
+      "words": 1892
+    },
+    "tabula/us-020.pdf": {
+      "grids": 0,
+      "links": 0,
+      "pages": 6,
+      "words": 3264
+    },
+    "tabula/us-024.pdf": {
+      "grids": 8,
+      "links": 0,
+      "pages": 2,
+      "words": 135
+    }
+  },
+  "pubtables": {
+    "PMC2008195": {
+      "combined_cells": 1295,
+      "combined_matches": 51,
+      "combined_row_matches": 18,
+      "combined_rows": 458,
+      "extracted_cells": 1,
+      "extracted_rows": 1,
+      "grids": 1,
+      "matched_cells": 0,
+      "matched_rows": 0,
+      "reference_cells": 109,
+      "reference_rows": 47,
+      "reference_tables": 2,
+      "region_cells": 110,
+      "region_matches": 108,
+      "region_rows": 48,
+      "text_pages": 7
+    },
+    "PMC2671505": {
+      "combined_cells": 2741,
+      "combined_matches": 81,
+      "combined_row_matches": 0,
+      "combined_rows": 734,
+      "extracted_cells": 1,
+      "extracted_rows": 1,
+      "grids": 1,
+      "matched_cells": 0,
+      "matched_rows": 0,
+      "reference_cells": 260,
+      "reference_rows": 27,
+      "reference_tables": 4,
+      "region_cells": 279,
+      "region_matches": 240,
+      "region_rows": 35,
+      "text_pages": 13
+    },
+    "PMC3009166": {
+      "combined_cells": 1931,
+      "combined_matches": 44,
+      "combined_row_matches": 5,
+      "combined_rows": 453,
+      "extracted_cells": 0,
+      "extracted_rows": 0,
+      "grids": 0,
+      "matched_cells": 0,
+      "matched_rows": 0,
+      "reference_cells": 54,
+      "reference_rows": 15,
+      "reference_tables": 2,
+      "region_cells": 56,
+      "region_matches": 52,
+      "region_rows": 19,
+      "text_pages": 9
+    },
+    "PMC3296738": {
+      "combined_cells": 500,
+      "combined_matches": 134,
+      "combined_row_matches": 8,
+      "combined_rows": 214,
+      "extracted_cells": 254,
+      "extracted_rows": 56,
+      "grids": 3,
+      "matched_cells": 134,
+      "matched_rows": 8,
+      "reference_cells": 252,
+      "reference_rows": 54,
+      "reference_tables": 2,
+      "region_cells": 220,
+      "region_matches": 68,
+      "region_rows": 57,
+      "text_pages": 3
+    },
+    "PMC3688420": {
+      "combined_cells": 1017,
+      "combined_matches": 28,
+      "combined_row_matches": 0,
+      "combined_rows": 552,
+      "extracted_cells": 0,
+      "extracted_rows": 0,
+      "grids": 0,
+      "matched_cells": 0,
+      "matched_rows": 0,
+      "reference_cells": 88,
+      "reference_rows": 23,
+      "reference_tables": 4,
+      "region_cells": 86,
+      "region_matches": 70,
+      "region_rows": 23,
+      "text_pages": 8
+    },
+    "PMC4391339": {
+      "combined_cells": 564,
+      "combined_matches": 0,
+      "combined_row_matches": 0,
+      "combined_rows": 343,
+      "extracted_cells": 0,
+      "extracted_rows": 0,
+      "grids": 0,
+      "matched_cells": 0,
+      "matched_rows": 0,
+      "reference_cells": 15,
+      "reference_rows": 5,
+      "reference_tables": 1,
+      "region_cells": 12,
+      "region_matches": 5,
+      "region_rows": 6,
+      "text_pages": 5
+    },
+    "PMC4613207": {
+      "combined_cells": 1125,
+      "combined_matches": 38,
+      "combined_row_matches": 9,
+      "combined_rows": 385,
+      "extracted_cells": 0,
+      "extracted_rows": 0,
+      "grids": 0,
+      "matched_cells": 0,
+      "matched_rows": 0,
+      "reference_cells": 39,
+      "reference_rows": 19,
+      "reference_tables": 1,
+      "region_cells": 39,
+      "region_matches": 37,
+      "region_rows": 28,
+      "text_pages": 11
+    },
+    "PMC4729796": {
+      "combined_cells": 753,
+      "combined_matches": 24,
+      "combined_row_matches": 0,
+      "combined_rows": 463,
+      "extracted_cells": 0,
+      "extracted_rows": 0,
+      "grids": 0,
+      "matched_cells": 0,
+      "matched_rows": 0,
+      "reference_cells": 53,
+      "reference_rows": 14,
+      "reference_tables": 1,
+      "region_cells": 57,
+      "region_matches": 12,
+      "region_rows": 29,
+      "text_pages": 7
+    },
+    "PMC4911373": {
+      "combined_cells": 1539,
+      "combined_matches": 34,
+      "combined_row_matches": 0,
+      "combined_rows": 1016,
+      "extracted_cells": 0,
+      "extracted_rows": 0,
+      "grids": 0,
+      "matched_cells": 0,
+      "matched_rows": 0,
+      "reference_cells": 439,
+      "reference_rows": 84,
+      "reference_tables": 6,
+      "region_cells": 447,
+      "region_matches": 299,
+      "region_rows": 86,
+      "text_pages": 16
+    },
+    "PMC5041436": {
+      "combined_cells": 405,
+      "combined_matches": 0,
+      "combined_row_matches": 0,
+      "combined_rows": 291,
+      "extracted_cells": 3,
+      "extracted_rows": 3,
+      "grids": 1,
+      "matched_cells": 0,
+      "matched_rows": 0,
+      "reference_cells": 66,
+      "reference_rows": 8,
+      "reference_tables": 1,
+      "region_cells": 64,
+      "region_matches": 26,
+      "region_rows": 10,
+      "text_pages": 4
+    },
+    "PMC6208387": {
+      "combined_cells": 41,
+      "combined_matches": 41,
+      "combined_row_matches": 14,
+      "combined_rows": 14,
+      "extracted_cells": 41,
+      "extracted_rows": 14,
+      "grids": 1,
+      "matched_cells": 41,
+      "matched_rows": 14,
+      "reference_cells": 41,
+      "reference_rows": 14,
+      "reference_tables": 1,
+      "region_cells": 43,
+      "region_matches": 39,
+      "region_rows": 18,
+      "text_pages": 0
+    }
+  }
+}

@@ -12,5 +12,8 @@
   "optional_files": [
     ".github/workflows/nightly.yml",
     ".github/dependabot.yml"
-  ]
+  ],
+  "name": "pdf_catalog",
+  "repo": "Query-farm/vgi-pdf-catalog",
+  "initialized": "2026-12-16"
 }

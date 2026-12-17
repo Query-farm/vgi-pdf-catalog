@@ -24,6 +24,7 @@ jobs:
       - run: make lint test-unit
       - run: make test-sql-all
       - run: make lint-explain
+      - run: make test-pdf-corpus benchmark-icdar
       # One tracking issue per repo: a failure comments on the open "Nightly failing"
       # issue (opening it if there is none), and a passing run closes it, along with
       # any older per-day "Nightly failed on <date>" issues.

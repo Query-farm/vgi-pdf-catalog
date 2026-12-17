@@ -1,0 +1,74 @@
+[
+  {
+    "file": "eu-002.pdf",
+    "page": 1,
+    "reference": 33,
+    "native": {
+      "matched": 33,
+      "returned": 33
+    },
+    "ocr": {
+      "matched": 32,
+      "returned": 33
+    },
+    "model": "qwen3-vl:4b-instruct",
+    "vision": {
+      "matched": 28,
+      "returned": 28
+    }
+  },
+  {
+    "file": "eu-008.pdf",
+    "page": 1,
+    "reference": 58,
+    "native": {
+      "matched": 8,
+      "returned": 12
+    },
+    "ocr": {
+      "matched": 6,
+      "returned": 12
+    },
+    "model": "qwen3-vl:4b-instruct",
+    "vision": {
+      "matched": 58,
+      "returned": 58
+    }
+  },
+  {
+    "file": "us-003.pdf",
+    "page": 1,
+    "reference": 19,
+    "native": {
+      "matched": 0,
+      "returned": 0
+    },
+    "ocr": {
+      "matched": 0,
+      "returned": 0
+    },
+    "model": "qwen3-vl:4b-instruct",
+    "vision": {
+      "matched": 19,
+      "returned": 20
+    }
+  },
+  {
+    "file": "us-005.pdf",
+    "page": 1,
+    "reference": 10,
+    "native": {
+      "matched": 10,
+      "returned": 10
+    },
+    "ocr": {
+      "matched": 10,
+      "returned": 10
+    },
+    "model": "qwen3-vl:4b-instruct",
+    "vision": {
+      "matched": 10,
+      "returned": 10
+    }
+  }
+]
