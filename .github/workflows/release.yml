@@ -1,7 +1,7 @@
 name: Release
 
 # Push a tag like v0.2.0. This gates on CI, builds the
-# wheel + sdist, signs them, and attaches them to the release. VGI workers are not
+# native workers, wheel and sdist, signs them, and attaches them to the release. VGI workers are not
 # published to PyPI.
 
 on:
@@ -45,9 +45,12 @@ jobs:
     if: ${{ needs.ci-status.outputs.passed != 'true' }}
     uses: ./.github/workflows/ci.yml
 
+  native:
+    uses: ./.github/workflows/native.yml
+
   build:
-    needs: [ci-status, ci]
-    if: ${{ !cancelled() && needs.ci-status.result == 'success' && (needs.ci.result == 'success' || needs.ci.result == 'skipped') }}
+    needs: [ci-status, ci, native]
+    if: ${{ !cancelled() && needs.native.result == 'success' && needs.ci-status.result == 'success' && (needs.ci.result == 'success' || needs.ci.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write        # create the release, attach assets
@@ -73,12 +76,33 @@ jobs:
           unzip "$RUNNER_TEMP/flight-cancellations.zip" january.pdf december.pdf -d .tools/flights
       - name: Assemble and verify the release archives
         run: make -j1 release-local
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: build/assets
+      - name: Verify platform archives and include them in the signed manifest
+        run: |
+          dest=$(realpath dist/v*/)
+          cd build/assets
+          for platform in linux_amd64 linux_arm64 osx_arm64 windows_amd64; do
+            checksum="vgi-pdf-catalog-$(basename "$dest")-$platform.sha256"
+            sha256sum --check "$checksum"
+            cat "$checksum" >> "$dest/SHA256SUMS"
+            sha256sum "$checksum" >> "$dest/SHA256SUMS"
+          done
+          cp ./* "$dest/"
+          cd "$dest"
+          sha256sum --check SHA256SUMS
       - uses: sigstore/cosign-installer@v3
       - name: Sign
         run: for f in dist/v*/*; do cosign sign-blob --yes --bundle "$f.cosign.bundle" "$f"; done
       - uses: actions/attest-build-provenance@v2
         with:
-          subject-path: dist/v*/*.whl
+          subject-path: |
+            dist/v*/*.whl
+            dist/v*/vgi-pdf-catalog-*.tar.gz
+            dist/v*/vgi-pdf-catalog-*.zip
       - uses: actions/upload-artifact@v4
         with:
           name: dist
@@ -88,5 +112,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            awk '/^## / { section++; next } section == 1' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+          test "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)" = true
           gh release upload "$GITHUB_REF_NAME" "dist/$GITHUB_REF_NAME/"* --clobber
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest

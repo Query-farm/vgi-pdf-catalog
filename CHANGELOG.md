@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.3
+
+- Attach local PDFs with `LOCATION 'github-auto://Query-farm/vgi-pdf-catalog'`. VGI downloads and caches a worker with Python and its dependencies included. Supports macOS ARM64, Linux x64 and ARM64, and Windows x64.
+- Both downloadable SQL examples pin v0.2.3. The optional Tesseract OCR engine and semantic search models still require separate setup.
+
 ## 0.2.2
 
 - Initialize VGI from the Query.Farm repository on each isolated stress-test connection. Reuse the checksum-verified flight PDFs from the previous public release during packaging.

@@ -2,11 +2,14 @@
 
 import hashlib
 import platform
+import shutil
 import subprocess
 import sys
+import sysconfig
 import tarfile
 import tomllib
 import zipfile
+from importlib.metadata import distributions
 from pathlib import Path
 
 NAME = "vgi-pdf-catalog"
@@ -63,6 +66,18 @@ def archive(root, target):
     dest.mkdir(parents=True, exist_ok=True)
     stem = f"{NAME}-v{VERSION}-{target}"
     (root / "LICENSE").write_bytes(Path("LICENSE").read_bytes())
+    notices = root / "licenses"
+    notices.mkdir(exist_ok=True)
+    candidates = (Path(sysconfig.get_path("stdlib")), Path(sys.base_prefix))
+    license_file = next(base / "LICENSE.txt" for base in candidates if (base / "LICENSE.txt").exists())
+    shutil.copyfile(license_file, notices / "Python.txt")
+    for dist in distributions():
+        for file in dist.files or []:
+            if file.name.lower().startswith(("license", "copying", "notice", "copyright")):
+                dest_file = notices / dist.name / file.name
+                dest_file.parent.mkdir(exist_ok=True)
+                if file.locate().is_file():
+                    shutil.copyfile(file.locate(), dest_file)
     if system == "windows":
         path = dest / (stem + ".zip")
         assert list(root.rglob("*.exe")) == [root / (NAME + ".exe")]
@@ -84,7 +99,7 @@ def archive(root, target):
                 out.add(item, arcname=item.name, filter=permissions)
     with path.open("rb") as stream:
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
-    (dest / (stem + ".sha256")).write_text(f"{digest}  {path.name}\n", encoding="ascii")
+    (dest / (stem + ".sha256")).write_text(f"{digest}  {path.name}\n", encoding="ascii", newline="\n")
     print(path, path.stat().st_size, digest)
 
 

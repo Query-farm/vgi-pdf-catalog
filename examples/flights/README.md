@@ -1,8 +1,8 @@
 # Which airline cancelled the largest share of its flights?
 
-Install [DuckDB CLI 2.0.1](https://duckdb.org/install/) and [uv](https://docs.astral.sh/uv/getting-started/installation/). Keep the included wheel in the same folder as the two PDFs. Open a terminal there and start `duckdb`. Open `flights.sql` in an editor. Paste one statement at a time into the DuckDB prompt, keeping the session open.
+Install [DuckDB CLI 2.0.1](https://duckdb.org/install/). Keep the SQL file in the same folder as the two PDFs. Open a terminal there and start `duckdb`. Open `flights.sql` in an editor. Paste one statement at a time into the DuckDB prompt, keeping the session open.
 
-After attaching `flight_report`, try `SHOW TABLES FROM flight_report.extracted;`. After creating `jan_flights`, inspect the source rows with `SELECT * FROM jan_flights;`. The worker runs locally. The first run downloads dependencies. No cloud model, API key or OCR engine is required.
+After attaching `flight_report`, try `SHOW TABLES FROM flight_report.extracted;`. After creating `jan_flights`, inspect the source rows with `SELECT * FROM jan_flights;`. The worker runs locally. The first run downloads VGI and the self-contained worker. No cloud model, API key or OCR engine is required.
 
 The U.S. Department of Transportation Office of Aviation Consumer Protection publishes the Air Travel Consumer Report. These are unchanged copies from the National Transportation Library. File names describe the month of flight operations. The report issue dates are later.
 
@@ -13,4 +13,4 @@ The U.S. Department of Transportation Office of Aviation Consumer Protection pub
 
 Use Table 6A for the operating carrier. Table 6 groups flights by the marketing carrier and covers a different set of operations. Only compare carriers present in both reports. The two months cannot tell us why a flight was cancelled.
 
-In the source repository, run `make test-flights` to download the originals, check both hashes and run the same queries against your local build. The release includes a [ready-to-run ZIP](https://github.com/Query-farm/vgi-pdf-catalog/releases/download/v0.2.2/flight-cancellations.zip).
+In the source repository, run `make test-flights` to download the originals, check both hashes and run the same queries against your local build. The release includes a [ready-to-run ZIP](https://github.com/Query-farm/vgi-pdf-catalog/releases/download/v0.2.3/flight-cancellations.zip).

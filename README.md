@@ -4,8 +4,8 @@ In January 2025, Southwest cancelled 3,016 flights. PSA cancelled 1,899. Which a
 
 ## Try two real reports
 
-1. Install [DuckDB CLI 2.0.1](https://duckdb.org/install/) and [uv](https://docs.astral.sh/uv/getting-started/installation/).
-2. [Download the flight cancellations demo](https://github.com/Query-farm/vgi-pdf-catalog/releases/download/v0.2.2/flight-cancellations.zip) and unzip it. Open a terminal in the folder containing both PDFs.
+1. Install [DuckDB CLI 2.0.1](https://duckdb.org/install/).
+2. [Download the flight cancellations demo](https://github.com/Query-farm/vgi-pdf-catalog/releases/download/v0.2.3/flight-cancellations.zip) and unzip it. Open a terminal in the folder containing both PDFs.
 3. Run `duckdb -bail :memory: < flights.sql` or start `duckdb` and paste the following statements.
 
 ```sql
@@ -14,7 +14,7 @@ INSTALL AND LOAD vgi FROM query.farm;
 
 ATTACH 'january.pdf' AS flight_report (
   TYPE vgi,
-  LOCATION 'uvx --python 3.14 --from ./vgi_pdf_catalog_worker-0.2.2-py3-none-any.whl vgi-pdf-catalog-worker'
+  LOCATION 'github-auto://Query-farm/vgi-pdf-catalog'
 );
 
 SELECT page, label FROM flight_report.find_tables('flight cancellations');
@@ -29,7 +29,7 @@ LIMIT 3;
 
 PSA cancelled 9.00% of its flights, compared with Southwest’s 2.86%. Open page 27 to check the printed counts. Now try `SHOW TABLES FROM flight_report.extracted;` or [join December and January](examples/flights/flights.sql) to see whose rate rose most. The table moves between reports, so we select it by caption.
 
-Keep the included wheel next to the SQL and PDFs. The first run downloads VGI, Python and the worker’s dependencies. DuckDB launches the worker locally via `uvx`. This example requires no account, OCR engine or AI model. Substitute a local filename for `january.pdf` to explore your own document. Start with `SELECT * FROM flight_report.tables;` to inspect its layout.
+VGI downloads and caches a self-contained worker for Apple Silicon Macs, Linux (x64 or ARM64) and Windows x64. The PDFs stay on your machine. To reproduce this release exactly, use `github-auto://Query-farm/vgi-pdf-catalog@v0.2.3` as the location. This example requires no account, OCR engine or AI model. Substitute a local filename for `january.pdf` to explore your own document. Start with `SELECT * FROM flight_report.tables;` to inspect its layout.
 
 The worker uses [pdfplumber](https://github.com/jsvine/pdfplumber) to extract text and ruled tables locally. OCR and local vision are optional. External vision requires explicit configuration. For unattended imports, start with the [production checklist](OPERATIONS.md) and [validated invoice](examples/validated-invoice.sql).
 
@@ -65,7 +65,7 @@ To read your own PDF, replace the filename. Use absolute paths for the PDF and e
 
 ## Query repeated records
 
-Record extraction requires version 0.2.2 or later. The [records demo](https://github.com/Query-farm/vgi-pdf-catalog/releases/download/v0.2.2/records.zip) includes the worker wheel, three fictional PDFs and a SQL walkthrough. Extract the folder and run `duckdb -bail :memory: < records.sql` there. The SQL below uses the [source build](#build-from-source).
+Record extraction requires version 0.2.2 or later. The [records demo](https://github.com/Query-farm/vgi-pdf-catalog/releases/download/v0.2.3/records.zip) includes three fictional PDFs and a SQL walkthrough. Extract the folder and run `duckdb -bail :memory: < records.sql` there. The SQL below uses the [source build](#build-from-source).
 
 A personnel directory can print one employee after another, each with four labeled lines. A page break can even split a person’s name from their salary. Open the [fictional directory](examples/directory.pdf) and find employee 00103. The name is on page one and the salary is on page two. To count employees by department we need one row per employee.
 

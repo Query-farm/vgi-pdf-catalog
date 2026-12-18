@@ -1,10 +1,10 @@
-# PDF catalog 0.2.2 release checks
+# PDF catalog 0.2.3 release checks
 
 This release targets trusted local DuckDB sessions. Qualify each document layout before unattended import. The HTTP and launch transports serve the packaged demonstration. See the [operating guide](OPERATIONS.md) for deployment and rejected records.
 
 ## Inspect the shipped examples
 
-Unzip `records.zip` into a fresh folder, change to that folder and run `duckdb -bail :memory: < records.sql`. The [source walkthrough](examples/records.sql) uses the checkout's worker. The ZIP uses the included wheel with uvx. The first run downloads tools and dependencies. All example data stays local.
+Unzip `records.zip` into a fresh folder, change to that folder and run `duckdb -bail :memory: < records.sql`. The [source walkthrough](examples/records.sql) uses the checkout's worker. Each ZIP pins the matching github-auto release. Before publication, the demo checks substitute the installed wheel for that location. The native workflow unpacks the executable archives independently and checks both extraction modes in stock DuckDB. After publication, dispatch Native workers with the release tag to verify the public downloads. All example data stays local.
 
 For the shipment regression, two shipments each contain one package. The second heading changes from “Shipment ID” to “Shipment number”. When the reader expects the first spelling it must stop using the first parent's ID. The [installed-wheel test](scripts/check_records.py) checks for a NULL parent and a review status on the second package. Strict validation must reject the read even with `LIMIT 1`.
 

@@ -3,7 +3,6 @@
 import hashlib
 import json
 import os
-import re
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -40,7 +39,9 @@ def main() -> None:
     files = [download(month) for month in SOURCES]
     sql = (DEMO / "flights.sql").read_text()
     path = Path(os.getenv("PDF_TEST_WORKER", ".venv/bin/vgi-pdf-catalog-worker")).resolve()
-    local = re.sub(r"LOCATION 'uvx [^']+'", lambda _: "LOCATION '" + str(path).replace("'", "''") + "'", sql)
+    location = "github-auto://Query-farm/vgi-pdf-catalog@v0.2.3"
+    assert sql.count(location) == 2
+    local = sql.replace(location, str(path).replace("'", "''"))
     for pdf in files:
         local = local.replace("'" + pdf.name + "'", "'" + pdf.as_posix() + "'")
     with duckdb.connect() as db:

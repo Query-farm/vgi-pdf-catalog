@@ -1,7 +1,7 @@
 """Create demo archives using the same wheel verified for this version, then check the extracted SQL."""
 
 import hashlib
-import re
+import os
 import subprocess
 import sys
 import tomllib
@@ -14,7 +14,7 @@ import duckdb
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
 WHEEL_NAME = f"vgi_pdf_catalog_worker-{VERSION}-py3-none-any.whl"
-LAUNCH = f"uvx --python 3.14 --from ./{WHEEL_NAME} vgi-pdf-catalog-worker"
+LAUNCH = f"github-auto://Query-farm/vgi-pdf-catalog@v{VERSION}"
 
 
 def bundle(directory, name, sql, readme, pdfs):
@@ -27,13 +27,10 @@ def bundle(directory, name, sql, readme, pdfs):
             .replace("from the worker project root after make build", "inside the extracted directory")
         )
     else:
-        expected = f"/v{VERSION}/{WHEEL_NAME}"
-        assert text.count(expected) == 2
-        text = text.replace("and the versioned worker.", "and dependencies for the included wheel.")
-        text = re.sub("LOCATION 'uvx [^']+'", f"LOCATION '{LAUNCH}'", text)
+        assert text.count(LAUNCH) == 2
     dest = directory / (name + ".zip")
     with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as out:
-        for asset in [directory / WHEEL_NAME, *pdfs, Path("LICENSE")]:
+        for asset in [*pdfs, Path("LICENSE")]:
             out.write(asset, asset.name)
         out.write(readme, "README.md")
         out.writestr(sql.name, text)
@@ -46,9 +43,13 @@ def bundle(directory, name, sql, readme, pdfs):
 
 
 def verify(sql):
-    """Check the actual SQL in the extracted folder without rewriting its worker or PDF paths."""
+    """Use the verified wheel before publication and the exact GitHub URL afterwards."""
+    text = sql.read_text()
+    assert text.count(LAUNCH) == (3 if sql.name == "records.sql" else 2)
+    if worker := os.getenv("PDF_TEST_WORKER"):
+        text = text.replace(LAUNCH, worker.replace("'", "''"))
     with duckdb.connect() as db:
-        results = [db.execute(q).fetchall() for q in db.extract_statements(sql.read_text())]
+        results = [db.execute(q).fetchall() for q in db.extract_statements(text)]
     if sql.name == "records.sql":
         assert results[-1] == [("S-1", "West", 2, 5), ("S-2", "East", 1, 4)]
         assert len(results[10]) == 3 and all(r[-1] == "matched" for r in results[10])
