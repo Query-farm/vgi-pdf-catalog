@@ -33,6 +33,7 @@ jobs:
       - name: Test table and record extraction through stock DuckDB
         shell: bash
         env:
+          GITHUB_TOKEN: ${{ github.token }}
           RELEASE: ${{ inputs.release }}
         run: uv run --no-project --python 3.14 --with duckdb==2.0.1 python ci/check_native.py ${RELEASE:+"$RELEASE"}
       - uses: actions/upload-artifact@v4

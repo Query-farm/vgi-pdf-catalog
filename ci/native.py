@@ -1,5 +1,6 @@
 """Build a relocatable VGI worker and archive it under DuckDB's platform name."""
 
+import gzip
 import hashlib
 import platform
 import shutil
@@ -94,7 +95,13 @@ def archive(root, target):
 
         # VGI rejects hard links and parent-relative symlinks. GNU headers
         # preserve long library paths in its streaming tar reader.
-        with tarfile.open(path, "w:gz", format=tarfile.GNU_FORMAT, dereference=True, compresslevel=5) as out:
+        # VGI accepts the fixed gzip header. tarfile.open(path, "w:gz")
+        # sets FNAME, which its decoder deliberately rejects.
+        with (
+            path.open("wb") as raw,
+            gzip.GzipFile(filename="", fileobj=raw, mode="wb", compresslevel=5, mtime=0) as stream,
+            tarfile.open(fileobj=stream, mode="w|", format=tarfile.GNU_FORMAT, dereference=True) as out,
+        ):
             for item in sorted(root.iterdir()):
                 out.add(item, arcname=item.name, filter=permissions)
     with path.open("rb") as stream:

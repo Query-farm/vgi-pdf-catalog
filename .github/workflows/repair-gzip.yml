@@ -1,0 +1,67 @@
+name: Repackage v0.2.3 gzip headers
+on:
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+  id-token: write
+  attestations: write
+jobs:
+  headers:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.14'
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          run-id: 50340844671
+          github-token: ${{ github.token }}
+          path: old
+      - name: Strip only gzip FNAME from the original release artifacts
+        run: |
+          set -euo pipefail
+          (cd old/v0.2.3 && sha256sum --check SHA256SUMS)
+          mkdir fixed
+          cd fixed
+          for orig in ../old/v0.2.3/vgi-pdf-catalog-v0.2.3-*.tar.gz; do
+            file=$(basename "$orig")
+            python - "$orig" "$file" <<'PY'
+          import pathlib, sys
+          source, dest = map(pathlib.Path, sys.argv[1:])
+          data = source.read_bytes()
+          assert data[:4] == bytes.fromhex("1f8b0808")
+          dest.write_bytes(data[:3] + b"\0" + data[4:10] + data[data.index(b"\0", 10)+1:])
+          PY
+            cmp <(gzip -dc "$orig") <(gzip -dc "$file")
+            gzip -t "$file"
+            sha256sum "$file" > "${file%.tar.gz}.sha256"
+          done
+          test "$(ls *.tar.gz | wc -l)" = 3
+          grep -v '  vgi-pdf-catalog-v0.2.3-\(linux\|osx\)_' ../old/v0.2.3/SHA256SUMS > SHA256SUMS
+          sha256sum *.tar.gz *.sha256 >> SHA256SUMS
+          cp ./* ../old/v0.2.3/
+          (cd ../old/v0.2.3 && sha256sum --check SHA256SUMS)
+      - name: Exercise VGI archive extraction on Linux
+        run: |
+          mkdir -p build/assets
+          cp fixed/*linux_amd64.* build/assets/
+          uv run --no-project --python 3.14 --with duckdb==2.0.1 python ci/check_native.py
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign corrected archives and checksums
+        run: for f in fixed/*; do cosign sign-blob --yes --bundle "$f.cosign.bundle" "$f"; done
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: fixed/*.tar.gz
+      - name: Replace compressed assets, checksums and signatures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git rev-list -1 v0.2.3 2>/dev/null || gh api repos/Query-farm/vgi-pdf-catalog/commits/v0.2.3 --jq .sha)" = 81dd42e156c1aac18e3ac79599955b92c4c7226f
+          gh release upload v0.2.3 fixed/* --clobber
+          gh release view v0.2.3 --json body --jq .body > notes.md
+          echo 'The macOS and Linux archives were repackaged on December 18 to remove an optional gzip filename field rejected by VGI. The extracted files are identical. Use the updated SHA256SUMS and signatures.' >> notes.md
+          gh release edit v0.2.3 --notes-file notes.md
