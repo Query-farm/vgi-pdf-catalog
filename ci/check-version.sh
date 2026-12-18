@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fail unless the release tag (e.g. v0.1.0) matches the version in pyproject.toml.
+# Fail unless the release tag (e.g. v0.2.0) matches the version in pyproject.toml.
 set -euo pipefail
 tag="${1:?usage: check-version.sh <tag>}"
 want="${tag#v}"

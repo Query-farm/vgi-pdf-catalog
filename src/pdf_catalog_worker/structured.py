@@ -15,6 +15,7 @@ from vgi.invocation import BindResponse
 from vgi.metadata import FunctionExample
 from vgi.table_function import BindParams, OutputCollector, ProcessParams, TableFunctionGenerator, init_single_worker
 
+from .citations import LINK_ARG, data_schema, link_batch, link_schema
 from .document import document
 from .features import Offset
 from .locators import locate
@@ -124,6 +125,7 @@ class DataArgs:
         int, Arg("expected_rows", default=0, ge=0, doc="Expected data row count. Zero disables this extra check.")
     ] = 0
 
+    include_links: Annotated[bool, LINK_ARG] = False
     source_columns: Annotated[
         str,
         Arg("source_columns", default="{}", doc="JSON map of output names to source SQL headings for evidence checks."),
@@ -232,6 +234,8 @@ class ExtractData(TableFunctionGenerator[DataArgs, Offset]):
 | _page | INTEGER | One-based physical page |
 | _table | INTEGER | Matching detected grid if available |
 | _row | INTEGER | Row in the resulting grid including the header |
+| _row_url | VARCHAR | Optional row citation with include_links |
+| _table_url | VARCHAR | Optional physical grid citation with include_links |
 | _source | VARCHAR | Provider or grid source |
 | _model | VARCHAR | Vision model if used |
 | _validation | VARCHAR | Comparison with an independent source |
@@ -260,11 +264,14 @@ class ExtractData(TableFunctionGenerator[DataArgs, Offset]):
         """Validate the requested schema without calling the model."""
         source_names(params.args, layout(params.args.columns))
         return BindResponse(
-            output_schema=pa.schema(
-                [
-                    *PROVENANCE,
-                    *[column(n, t, "Requested source value.") for n, t in layout(params.args.columns).items()],
-                ]
+            output_schema=link_schema(
+                pa.schema(
+                    [
+                        *PROVENANCE,
+                        *[column(n, t, "Requested source value.") for n, t in layout(params.args.columns).items()],
+                    ]
+                ),
+                params.args.include_links,
             )
         )
 
@@ -288,5 +295,9 @@ class ExtractData(TableFunctionGenerator[DataArgs, Offset]):
         if not part:
             out.finish()
             return
-        out.emit(pa.RecordBatch.from_pylist(part, schema=params.output_schema))
+        schema = data_schema(params.output_schema, params.args.include_links)
+        batch = pa.RecordBatch.from_pylist(part, schema=schema)
+        if params.args.include_links:
+            batch = link_batch(document(params.attach_opaque_data), batch)
+        out.emit(batch)
         state.offset += len(part)

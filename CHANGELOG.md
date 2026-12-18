@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0
+
+- List detected kinds in `record_types`, query their tables under `records` and use [`read_records`](README.md#query-repeated-records) for typed multi-page imports, nested blocks and invoice reconciliation.
+- Follow a value back to the original page through `record_fields`. Inspect `record_issues` before accepting ambiguous results.
+- Support local OCR and opt-in vision for records. Validate one-page model transcriptions against independently detected values.
+- Clear ambiguous parent links when an identifier changes labels, repeats or appears in overlapping columns. Strict reads reject these blocks.
+- Read aligned stacked labels, selected wrapped phone numbers and explicit continuation headings. Review uncertain boundaries before import.
+- Expose pivoted report data, grouped headers, subtotal checks and viewer links for tables, rows and individual cells.
+- Package the records and flight examples with the verified wheel. Both examples run from their extracted folders.
+
 ## 0.1.0
 
 - Reconstruct stacked report headings and compare monthly flight cancellations in the [DOT walkthrough](examples/flights/README.md).

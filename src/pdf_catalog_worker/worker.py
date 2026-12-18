@@ -6,6 +6,7 @@ import hashlib
 import json
 import sys
 from dataclasses import dataclass, replace
+from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -38,13 +39,17 @@ from vgi.table_function import (
 )
 from vgi_rpc import ArrowSerializableDataclass
 
-from .datasets import Layout
+from .citations import VIEWER
+from .datasets import Layout, arrow_type
 from .document import SAMPLE, Options, document, extracted_name, snapshot
 from .extraction import ExtractFields
 from .features import ELEMENT, EXAMPLES, FIELDS, FINANCE, FUNCTIONS, LOGICAL, PROFILES, SECTION
+from .layouts import HINTS
 from .locators import FindTables
 from .meta import BOX_EDGES, CATALOG_TAGS, DESCRIPTION, SCHEMA_TAGS, column, tags
-from .read_table import ReadArgs, ReadByName, ReadTable, arrow_type, grid_schema
+from .read_records import SUPPORT, Plan, ReadRecords, discovered_schema, native, record_types
+from .read_table import ReadArgs, ReadByName, ReadTable, grid_schema
+from .records import discovered
 from .search import Search
 from .structured import ExtractData
 
@@ -229,11 +234,27 @@ class Scan(TableFunctionGenerator[ScanArgs, Cursor]):
         """Emit one bounded batch, with no synthetic row for an empty table."""
         if not params.attach_opaque_data:
             raise ValueError("Missing PDF attachment")
-        rows = document(params.attach_opaque_data).rows[params.args.relation]
+        doc = document(params.attach_opaque_data)
+        if params.args.relation in SUPPORT:
+            table = record_support(params.attach_opaque_data, params.args.relation)
+            part = table.slice(state.offset, 1024)
+            if not len(part):
+                out.finish()
+                return
+            batch = part.to_batches()[0]
+            out.emit(batch)
+            state.offset += len(batch)
+            return
+        rows = doc.rows[params.args.relation]
         chunk = rows[state.offset : state.offset + 1024]
         if not chunk:
             out.finish()
             return
+        if (
+            params.args.relation in ("cells", "lines", "elements", "fields", "footnotes")
+            or params.args.relation in FINANCE
+        ):
+            chunk = doc.citations.batch(chunk)
         out.emit(pa.RecordBatch.from_pylist(chunk, schema=params.output_schema))
         state.offset += len(chunk)
 
@@ -257,16 +278,39 @@ for item in ("pages", "lines", "words"):
 _FIELDS["tables"].append(
     column("grid_source", _TEXT, "Grid boundaries from PDF drawing commands or OCR image analysis.")
 )
+for item in ("cells", "lines"):
+    _FIELDS[item].append(VIEWER)
 _FIELDS.update(FIELDS)
 _FIELDS["columns"].extend(PROFILES)
 _FIELDS["tables"].extend([ELEMENT, SECTION, LOGICAL])
+_FIELDS["tables"].append(
+    column(
+        "viewer_url", _TEXT, "PDF page and table rectangle. Local file URI or SOURCE_URL. NULL for the built-in sample."
+    )
+)
+_FIELDS["tables"].extend(column(n, _INT if t == "INTEGER" else _TEXT, d) for n, t, d in HINTS)
 _EXAMPLES.update(EXAMPLES)
+_FIELDS.update(SUPPORT)
+_EXAMPLES.update(
+    record_types=(
+        "Discover table names in records, counts, pages, starting labels and parent kinds. The sample has none.",
+        "SELECT count(*)=0 AS no_detected_types FROM pdf_catalog.main.record_types",
+    ),
+    record_fields=(
+        "Verify the bundled sales grid produces zero automatic record fields.",
+        "SELECT count(*)=0 AS no_record_fields FROM pdf_catalog.main.record_fields",
+    ),
+    record_issues=(
+        "Verify the bundled report has zero record warnings.",
+        "SELECT count(*)=0 AS no_record_warnings FROM pdf_catalog.main.record_issues",
+    ),
+)
 _TABLES = [relation(name, [], *_EXAMPLES[name]) for name in _FIELDS]
 _FIELDS.update(FINANCE)
 _SCHEMA = Schema(
     path=["main"],
     tables=_TABLES,
-    functions=[Search, ExtractFields, ExtractData, ReadTable, ReadByName, FindTables, *FUNCTIONS],
+    functions=[Search, ExtractFields, ExtractData, ReadRecords, ReadTable, ReadByName, FindTables, *FUNCTIONS],
     comment="Extracted data from the attached document and one SQL table per detected grid.",
     tags={
         **SCHEMA_TAGS,
@@ -352,9 +396,60 @@ def statements(key: bytes) -> list[TableInfo]:
     return result
 
 
+_RECORDS = Schema(
+    path=["records"],
+    # Explicit reads remain available within this schema even on PDFs with no detected types.
+    functions=[ReadRecords],
+    comment="Recognized labeled records and linked line items.",
+    tags={
+        **SCHEMA_TAGS,
+        "vgi.title": "Detected records",
+        "vgi.example_queries": json.dumps(
+            [{"description": "List detected record types", "sql": "SHOW TABLES FROM pdf_catalog.records"}]
+        ),
+    },
+)
+
+
+@lru_cache(maxsize=2)
+def record_support(key: bytes, name: str) -> pa.Table:
+    """Expose evidence from exactly the same automatic record selections."""
+    if name == "record_types":
+        return record_types(key)
+    pieces = [native(key, Plan(kind=kind, output=name.removeprefix("record_"))) for kind in discovered(key)]
+    return pa.concat_tables(pieces) if pieces else pa.Table.from_batches([], schema=pa.schema(SUPPORT[name]))
+
+
+def record_tables(key: bytes) -> list[TableInfo]:
+    """Expose dynamic tables using the read_records function in main."""
+    result = []
+    for kind in discovered(key):
+        schema = discovered_schema(key, kind)
+        desc = "Records with original page and field evidence. Check _validation before aggregating."
+        query = f'SELECT _page, _record_id FROM pdf_catalog.records."{kind}" ORDER BY _page, _record_id'
+        table = Table(
+            name=kind,
+            columns=schema,
+            comment=desc,
+            cardinality_estimate=len(discovered(key)[kind]),
+            column_comments={f.name: (f.metadata or {})[b"comment"].decode() for f in schema},
+            tags=tags("Detected " + kind, desc, query),
+        )
+        positional, named = scan_arguments_from(Arguments(named={"kind": pa.scalar(kind)}))
+        scan = ScanFunctionResult(
+            function_name="read_records",
+            schema_path=["main"],
+            positional_arguments=positional,
+            named_arguments=named,
+            required_extensions=[],
+        )
+        result.append(replace(table.to_table_info(["records"]), scan_function=scan.serialize()))
+    return result
+
+
 _CATALOG = Catalog(
     name="pdf_catalog",
-    schemas=[_SCHEMA, _EXTRACTED, _FINANCIALS],
+    schemas=[_SCHEMA, _EXTRACTED, _FINANCIALS, _RECORDS],
     comment=DESCRIPTION,
     tags=CATALOG_TAGS,
     source_url="https://query.farm/vgi/",
@@ -398,9 +493,11 @@ class PdfCatalog(ReadOnlyCatalogInterface):
         filename = raw.get("pdf_path", "")
         if filename and (not self.local or name != "pdf_catalog"):
             raise ValueError("PDF_PATH requires the pdf_catalog name and local stdio worker")
-        options = Options(**{k: v for k, v in raw.items() if k in ("ocr", "ocr_language", "agent", "vision")})
+        options = Options(
+            **{k: v for k, v in raw.items() if k in ("ocr", "ocr_language", "agent", "vision", "source_url")}
+        )
         if not self.local and options != Options():
-            raise ValueError("OCR and agent extraction require the local stdio worker")
+            raise ValueError("Extraction and source URL options require the local stdio worker")
         path = SAMPLE if name == "pdf_catalog" and not filename else Path(filename or name)
         key = snapshot(path, options)
         document(key)
@@ -423,6 +520,12 @@ class PdfCatalog(ReadOnlyCatalogInterface):
             replace(info, estimated_object_count=counts),
             replace(extracted, estimated_object_count={"table": len(doc.grids)}),
         ]
+        result.append(
+            replace(
+                _RECORDS.to_schema_info(attach_opaque_data),
+                estimated_object_count={"table": len(discovered(attach_opaque_data))},
+            )
+        )
         if count := len(statements(attach_opaque_data)):
             result.append(
                 replace(
@@ -440,6 +543,8 @@ class PdfCatalog(ReadOnlyCatalogInterface):
         """Add detected tables for both full snapshots and individual schema requests."""
         entries = super().schema_contents(attach_opaque_data=attach_opaque_data, path=path, **kwargs)
         if SchemaObjectType(kwargs["type"]) == SchemaObjectType.TABLE:
+            if [s.lower() for s in path] == ["records"]:
+                return record_tables(attach_opaque_data)
             if [s.lower() for s in path] == ["financials"]:
                 return statements(attach_opaque_data)
             if [s.lower() for s in path] == ["main"]:
@@ -458,6 +563,8 @@ class PdfCatalog(ReadOnlyCatalogInterface):
         **kwargs: Any,
     ) -> TableInfo | None:
         """Resolve a grid on clients that look up tables individually."""
+        if [s.lower() for s in schema_path] == ["records"]:
+            return next((t for t in record_tables(attach_opaque_data) if t.name == name.lower()), None)
         if [s.lower() for s in schema_path] == ["financials"]:
             return next((t for t in statements(attach_opaque_data) if t.name == name.lower()), None)
         if [s.lower() for s in schema_path] == ["extracted"]:
@@ -479,6 +586,9 @@ class PdfCatalog(ReadOnlyCatalogInterface):
 class LocalOptions:
     """Local-only extraction choices for each DuckDB attachment."""
 
+    source_url: Annotated[
+        str, AttachOption(desc="Public HTTPS location of this PDF for viewer links only. Never fetched.")
+    ] = ""
     pdf_path: Annotated[str, AttachOption(desc="Local PDF filename. Empty selects the built-in sales report.")] = ""
     ocr: Annotated[
         str, AttachOption(desc="Use Tesseract on pages without text (auto), all pages (force) or none (off).")

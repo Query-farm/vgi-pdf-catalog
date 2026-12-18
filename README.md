@@ -5,31 +5,31 @@ In January 2025, Southwest cancelled 3,016 flights. PSA cancelled 1,899. Which a
 ## Try two real reports
 
 1. Install [DuckDB CLI 2.0.1](https://duckdb.org/install/) and [uv](https://docs.astral.sh/uv/getting-started/installation/).
-2. [Download the flight cancellations demo](https://github.com/Query-farm/vgi-pdf-catalog/releases/download/v0.1.0/flight-cancellations.zip) and unzip it. Open a terminal in the folder containing both PDFs.
+2. [Download the flight cancellations demo](https://github.com/Query-farm/vgi-pdf-catalog/releases/download/v0.2.0/flight-cancellations.zip) and unzip it. Open a terminal in the folder containing both PDFs.
 3. Run `duckdb -bail :memory: < flights.sql` or start `duckdb` and paste the following statements.
 
 ```sql
 CREATE EXTENSION REPOSITORY IF NOT EXISTS query.farm;
 INSTALL AND LOAD vgi FROM query.farm;
 
-ATTACH 'january.pdf' AS january (
+ATTACH 'january.pdf' AS flight_report (
   TYPE vgi,
-  LOCATION 'uvx --python 3.14 --from https://github.com/Query-farm/vgi-pdf-catalog/releases/download/v0.1.0/vgi_pdf_catalog_worker-0.1.0-py3-none-any.whl vgi-pdf-catalog-worker'
+  LOCATION 'uvx --python 3.14 --from ./vgi_pdf_catalog_worker-0.2.0-py3-none-any.whl vgi-pdf-catalog-worker'
 );
 
-SELECT page, label FROM january.find_tables('flight cancellations');
+SELECT page, label FROM flight_report.find_tables('flight cancellations');
 
 SELECT carrier1 AS airline,
        flight_operations_cancelled AS cancelled,
        round(100.0 * cancelled / flight_operations_scheduled, 2) AS pct
-FROM january.read_table('Table 6A', layout := 'report')
+FROM flight_report.read_table('Table 6A', layout := 'report')
 ORDER BY cancelled / flight_operations_scheduled DESC
 LIMIT 3;
 ```
 
-PSA cancelled 9.00% of its flights, compared with Southwest’s 2.86%. Open page 27 to check the printed counts. Now try `SHOW TABLES FROM january.extracted;` or [join December and January](examples/flights/flights.sql) to see whose rate rose most. The table moves between reports, so we select it by caption.
+PSA cancelled 9.00% of its flights, compared with Southwest’s 2.86%. Open page 27 to check the printed counts. Now try `SHOW TABLES FROM flight_report.extracted;` or [join December and January](examples/flights/flights.sql) to see whose rate rose most. The table moves between reports, so we select it by caption.
 
-The first run downloads the extension, Python and the versioned worker. DuckDB launches the worker locally via `uvx`. This example requires no account, OCR engine or AI model. Substitute a local filename for `january.pdf` to explore your own document. Start with `SELECT * FROM january.tables;` to inspect its layout.
+Keep the included wheel next to the SQL and PDFs. The first run downloads VGI, Python and the worker’s dependencies. DuckDB launches the worker locally via `uvx`. This example requires no account, OCR engine or AI model. Substitute a local filename for `january.pdf` to explore your own document. Start with `SELECT * FROM flight_report.tables;` to inspect its layout.
 
 The worker uses [pdfplumber](https://github.com/jsvine/pdfplumber) to extract text and ruled tables locally. OCR and local vision are optional. External vision requires explicit configuration. For unattended imports, start with the [production checklist](OPERATIONS.md) and [validated invoice](examples/validated-invoice.sql).
 
@@ -63,6 +63,268 @@ ATTACH 'src/pdf_catalog_worker/sales.pdf' AS report (
 
 To read your own PDF, replace the filename. Use absolute paths for the PDF and executable when starting DuckDB elsewhere. Double any single quote in a path. You can attach several documents under different aliases and join them.
 
+## Query repeated records
+
+Record extraction requires version 0.2.0 or later. The [records demo](https://github.com/Query-farm/vgi-pdf-catalog/releases/download/v0.2.0/records.zip) includes the worker wheel, three fictional PDFs and a SQL walkthrough. Extract the folder and run `duckdb -bail :memory: < records.sql` there. The SQL below uses the [source build](#build-from-source).
+
+A personnel directory can print one employee after another, each with four labeled lines. A page break can even split a person’s name from their salary. Open the [fictional directory](examples/directory.pdf) and find employee 00103. The name is on page one and the salary is on page two. To count employees by department we need one row per employee.
+
+After loading VGI as above, try the following in DuckDB. The [complete walkthrough](examples/records.sql) also includes invoices and nested shipping labels.
+
+```sql
+ATTACH 'examples/directory.pdf' AS directory (
+  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-catalog-worker'
+);
+SELECT * FROM directory.record_types ORDER BY kind;
+```
+
+Each row describes one detected record type. **The `kind` column gives you the table name to use under `records`.** For this directory the worker found three employees across two pages, each starting with the label “Employee ID”.
+
+| kind | records | pages | starts_with | parent_kind |
+| --- | ---: | --- | --- | --- |
+| employee | 3 | 1–2 | Employee ID | NULL |
+
+Use that table directly to check the page break and calculate the averages.
+
+```sql
+SELECT employee_id, name, department, annual_salary, _page, _end_page, _validation
+FROM directory.records.employee ORDER BY employee_id;
+
+SELECT department, count(*) AS employees, avg(annual_salary) AS average_salary
+FROM directory.records.employee
+GROUP BY department ORDER BY department;
+```
+
+The reader groups labeled fields in physical order. Employee 00103 has a salary of 118000 and a page range of 1–2. Identifiers stay as text so their leading zeros survive. The worker infers exact decimals for recognized amounts and quantities when all nonblank values parse. Other fields default to text. Inspect the inferred types with `DESCRIBE directory.records.employee`.
+
+### What if the list is empty?
+
+Both `SELECT * FROM directory.record_types;` and `SHOW TABLES FROM directory.records;` work on every attachment. An empty result means the worker found no automatic matches. Check which labels repeat.
+
+```sql
+SELECT name, count(*) AS occurrences
+FROM directory.fields
+GROUP BY name ORDER BY occurrences DESC, name;
+```
+
+Choose a label that starts each block and use it as `starts_with` below. You can call `read_records` from either `main` or `records`, even if discovery returned no tables. If the label is missing from `fields`, inspect `lines` or try [local OCR](#recover-text-and-tables-locally) for a scan.
+
+### Specify the boundaries for a repeatable import
+
+```sql
+SELECT employee_id, department, annual_salary, _page, _end_page
+FROM directory.read_records(
+  starts_with := 'Employee ID', ends_with := 'Annual salary',
+  columns := {'Employee ID':'VARCHAR', 'Name':'VARCHAR',
+              'Department':'VARCHAR', 'Annual salary':'DECIMAL(12,2)'},
+  required_fields := 'Employee ID,Name', expected_rows := 3, validation := 'strict'
+)
+ORDER BY employee_id;
+```
+
+Choose either a discovered `kind` or a literal `starts_with` field. The latter matches whole labels after case folding and punctuation normalization. For example, `Employee ID` becomes `employee_id`. A trailing number sign in a label such as `Invoice #` becomes `_number`. Each new occurrence starts a block. A blank start label still separates records and gets a warning. An optional `ends_with` includes the final field and excludes subsequent material. Otherwise the block continues until the next start or the end of the document. The `page` option selects records **starting** on that physical page, including evidence that continues onto later pages.
+
+The optional `columns` struct or JSON object maps up to 64 labels to `VARCHAR`, `INTEGER`, `BIGINT`, `DECIMAL(p,s)` through precision 38, `DATE` (YYYY-MM-DD) or `BOOLEAN` (true or false). Use unique normalized names up to 63 characters. Keep identifiers as `VARCHAR`. Decimals accept supported currency symbols and thousands separators. Mixed currencies within a decimal column, overflow and values requiring rounding produce NULL and a warning.
+
+- The default `validation := 'review'` retains candidates. Missing, duplicate or invalid fields yield NULL. Check `_validation`, `_method`, `_confidence` and `_record_url` before using a value. Confidence describes the evidence and is not a probability.
+- `validation := 'strict'` rejects empty selections and records with warnings, including missing projected fields, conflicting identifiers, ambiguous boundaries and low OCR scores. Use an explicit schema to check for labels missing from every block. Checks apply before SQL filters and limits.
+- `required_fields` is an optional comma-separated list of labels that must each have one usable value even in review mode. A positive `expected_rows` enforces a known count. Both checks raise errors on failure. When troubleshooting, remove these checks and use review mode.
+- Use `output := 'fields'` or `output := 'issues'` with the same boundaries and columns to inspect an explicit read. The automatic equivalents are `main.record_fields` and `main.record_issues`. Join by `_record_id` within one snapshot. Fields retain source values, positions, page links and identifiers for lines or table cells. A warning links to the affected field when possible. See [how to investigate a rejected record](OPERATIONS.md#investigate-a-rejected-record).
+
+Discovery uses common identifiers such as invoice numbers, employee IDs, SKUs, claims and case numbers. When none are present, recurring label pairs can suggest a kind. Inspect `main.fields` for printed labels, spaced numeric fields and PDF form fields, or `main.lines` for unrecognized text. Discovery can miss records, especially with free text, multiple columns, repeated page headings or missing identifiers. Compare against independent counts. Explicit blocks allow up to 256 observations each.
+
+### Check invoices and join their line items
+
+The [three invoices](examples/invoices.pdf) contain five purchases. Two invoices share page one. The third spans two pages. Joining by page would assign some purchases to the wrong invoice.
+
+```sql
+ATTACH 'examples/invoices.pdf' AS bills (
+  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-catalog-worker'
+);
+SELECT * FROM bills.record_types ORDER BY kind;
+```
+
+| kind | records | pages | starts_with | parent_kind |
+| --- | ---: | --- | --- | --- |
+| invoice | 3 | 1–3 | Invoice number | NULL |
+| line_item | 5 | 1–3 | NULL | invoice |
+
+The `pages` column includes continuation pages. A NULL `starts_with` means there is no single starting label. Here the line items come from table rows. Their `parent_kind` tells you to join each line to an invoice.
+
+```sql
+SELECT invoice_number, supplier, invoice_total, _total_status
+FROM bills.records.invoice ORDER BY invoice_number;
+
+SELECT page, field_name, issue, viewer_url FROM bills.record_issues;
+```
+
+For a checked import, pass the same `kind` to `read_records`. Here we require three invoices and check every total before joining the lines.
+
+```sql
+SELECT i.invoice_number, i.supplier, i.invoice_total,
+       sum(l.quantity * l.unit_price) AS line_sum, i._total_status
+FROM bills.read_records(kind := 'invoice', reconcile := true,
+                        validation := 'strict', expected_rows := 3) AS i
+JOIN bills.records.line_item AS l ON i._record_id = l._parent_id
+GROUP BY ALL ORDER BY i.invoice_number;
+```
+
+The line sums are 23.50, 9.00 and 36.00. To calculate supplier spend, sum `invoice_total` directly from `bills.records.invoice` so a two-line invoice contributes only once.
+
+The worker links recognized grids with description, quantity and unit price columns to the current invoice. It checks any printed line amounts and compares the exact sum of quantity times unit price with a single printed invoice total. Inspect `_computed_total` (decimal text) and `_total_status` (matched, mismatch, incomplete or NULL when no lines were recognized). Use `reconcile := true` to require a match on **every** selected invoice. Taxes, discounts, shipping and rounding adjustments need separate business rules.
+
+For custom nested blocks, read the parents and children separately. In the [shipment manifest](examples/shipments.pdf) both shipments have a package P1. The [SQL walkthrough](examples/records.sql) uses `starts_with := 'Package ID', parent_starts_with := 'Shipment ID'` to associate each package with the preceding shipment. Join the child's `_parent_id` to the parent's `_record_id`. The two shipments weigh 5 kg and 4 kg. If the heading changes from “Shipment ID” to “Shipment number”, the next package gets a NULL parent and a `parent_label_changed` warning. Strict mode rejects the read. Check the heading before assigning the package. An orphan package gets a warning. Identifiers refer to physical occurrences within a snapshot. Retain the document digest and business keys for comparisons across files.
+
+### Use scans and optional vision
+
+[Local OCR](#recover-text-and-tables-locally) makes recognized labels available to the same reader. Automatic discovery and native record queries never call a model. To send one page image to a [configured vision provider](#read-a-page-image-with-a-vision-model), explicitly request `method := 'vision'` with `page`, `starts_with` and `columns` including the start label. For example, on the scanned invoice attached with vision enabled, run
+
+```sql
+SELECT invoice_number, amount_due, _method, _model, _validation
+FROM invoice.read_records(
+  method := 'vision', page := 1, starts_with := 'Invoice number',
+  columns := {'Invoice number':'VARCHAR', 'Amount due':'DECIMAL(12,2)'}
+);
+```
+
+Vision supports up to 100 records and 1,024 fields on one page. It has no custom end boundary, nested grouping or invoice reconciliation. A match requires agreement with local evidence on count, order and requested values. Strict reads reject conflicts and vision-only results. An image sent to an external provider includes everything visible on the page. Review provider and cache settings before using sensitive documents.
+
+## Read a pivot table from a PDF
+
+Open the [sample shipping report](examples/pivot.pdf). North shipped 78 cases. How many shipped in the first half of **2025**? The year appears once above both quarter columns. North appears once beside both products. Summing every number on the page would also count the same shipments in the margins.
+
+After `make build`, run the [complete example](examples/pivot.sql) from the project directory, or use the following SQL in the DuckDB session above. These options require version 0.2.0 or later.
+
+```sql
+ATTACH 'examples/pivot.pdf' AS shipments (
+  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-catalog-worker'
+);
+
+SELECT region, product, column_group AS sales_year, column_label AS quarter,
+       value AS cases, _row, _col, _cell_url
+FROM shipments.read_table('Quarterly shipments', layout := 'pivot',
+                          header_row := 2, row_headers := 2, include_links := true)
+WHERE region = 'North' AND column_group = '2025'
+ORDER BY _row, _col;
+```
+
+The four observations are 14 and 16 cases of apples, then 7 and 8 cases of pears. That gives **45 cases**. Use `_cell_url` to check an individual number against the PDF. The viewer determines how it displays a selected region.
+
+- `header_row := 2` says the last heading row is row two. The first row supplies `column_group` (year) and the second supplies `column_label` (quarter).
+- `row_headers := 2` says the two leftmost columns identify the observation. The worker carries a region down through blank cells and a year across blank headings. A stand-alone region heading can also introduce a block of products.
+- Each argument defaults to one. For deeper nesting, specify the full heading depth and the number of left-hand dimensions. With three heading rows, a year, half-year and quarter appear in `column_group`, `column_group_2` and `column_label`. Additional parent levels continue the numbering. With one heading row, only `column_label` appears on the column axis. Blank corner headings get `row_group` or `row_label` in review mode. Strict mode requires printed names.
+- Use a single ruled grid. Duplicate label combinations and missing leaf labels need inspection in `cells`. Check that blank parent labels really indicate a shared group. Inspect the original grid for irregular spans or mixed measures. The worker bounds the size of expanded dimensions and labels.
+
+### Verify the margins before adding values
+
+By default, the pivot returns 16 detail cells. Use `include_totals := true` to see all 35 cells, including the 19 printed summary cells. The worker recognizes English labels such as “North total”, “Subtotal” and “Grand total” on either axis. Use `sum_columns := 'value'` only when the values can be added in both directions.
+
+```sql
+SELECT region, product, value AS printed, _sum_value AS recomputed,
+       _detail_count, _total_status
+FROM shipments.read_table(1, 1, layout := 'pivot', header_row := 2, row_headers := 2,
+                          include_totals := true, sum_columns := 'value')
+WHERE _row_type <> 'detail' AND _column_type = 'grand_total'
+ORDER BY _row;
+```
+
+North and South reconcile to 78 and 130 from eight detail cells each. The bottom-right 208 comes directly from all 16 details. The worker excludes other printed totals from every calculation. For a subtotal at the intersection of two groups, it uses only cells belonging to both groups.
+
+### Verify selected columns in a report
+
+In the January flight report, an airport can serve many airlines, and cancellation rates have different denominators. Only scheduled and cancelled counts belong in this check. Run `make test-flights` to get the verified PDFs, then use the local worker.
+
+```sql
+ATTACH '.tools/flights/january.pdf' AS dot (
+  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-catalog-worker'
+);
+
+SELECT _row, _row_type, _detail_count, _total_status,
+       flight_operations_scheduled, _sum_flight_operations_scheduled,
+       flight_operations_cancelled, _sum_flight_operations_cancelled
+FROM dot.read_table('Table 6A', layout := 'report', include_totals := true,
+                    sum_columns := 'flight_operations_scheduled,flight_operations_cancelled')
+WHERE _total_status IS NOT NULL;
+```
+
+The label “TOTAL AIRPORTS SERVED” identifies a summary row. The 14 airline rows independently sum to 539,747 scheduled flights and 16,312 cancellations. The same option works with `stitch := true` across pages. In report and stitched layouts, a subtotal covers detail since the previous subtotal. A final grand total covers all details. Use pivot layout for explicit parent groups.
+
+- `matched` means every requested sum equals its printed value. `mismatch` indicates a difference. `incomplete` means a value could not be verified, for example a blank detail cell. The `_sum_` columns contain exact decimal text. Missing inputs never count as zero.
+- If a final detail row with an unrecognized label matches the sums of two or more selected columns over at least two prior detail rows, it stays in the result as `possible_total`. Review its label before aggregating. A numerical coincidence alone cannot establish its meaning.
+- With `sum_columns`, strict mode fails before SQL filtering on any unresolved check. Hiding totals also fails on unresolved checks. To investigate, request `include_totals := true` with the default review mode. A request with no checkable summary or candidate raises an error.
+- `expected_rows` is optional. It counts the returned observations, including any requested summaries, before DuckDB applies filters. It checks the size of the result independently of the arithmetic.
+
+## Try five PDFs with unusual headings
+
+The [walkthrough](examples/irregular.sql) uses five original PDFs from the [pinned Tabula test collection](https://github.com/tabulapdf/tabula-java/tree/2cdf3b4fd3f7e921dca8cc6814cdd9316be40f0f/src/test/resources/technology/tabula), including three ICDAR competition documents. From the project root, run the following commands. The first verifies the archive by SHA-256, places the files under `.tools/table-examples/` and tests the queries with the local worker. These features require a source build.
+
+```sh
+make test-layouts
+duckdb -bail :memory: < examples/irregular.sql
+```
+
+### Three dates in one cell
+
+Open page 2 of `us-004.pdf`. A mortgage analyst wants to know how residential loans changed over time. The printed dates look separate. Inside the PDF, all three share one box, and the columns underneath repeat the same two labels for amounts in thousands and percentages.
+
+Start DuckDB in the project root after running `make test-layouts`. Ask the worker what it found.
+
+```sql
+CREATE EXTENSION REPOSITORY IF NOT EXISTS query.farm;
+INSTALL AND LOAD vgi FROM query.farm;
+
+ATTACH '.tools/table-examples/us-004.pdf' AS loans (
+  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-catalog-worker'
+);
+
+SELECT page, table_no, suggested_layout, suggested_header_row,
+       suggested_row_headers, layout_reason
+FROM loans.find_tables('//table');
+```
+
+The same hints appear in `loans.tables`. Here they suggest a pivot with two heading rows and one left-hand label. The worker checks whether the words in the merged heading line up with repeated groups of child columns. Each group must have a distinct centered label, and the words must reproduce the original text in order. If a proposed pivot has ambiguous axes, discovery suggests `grid` with `header_row := 0` so you can inspect the source. A recommendation never changes the default read.
+
+```sql
+SELECT _row_group, loan_type, column_group AS reporting_date,
+       column_label AS measure, value, _cell_url
+FROM loans.read_table(2, 1, layout := 'pivot', header_row := 2,
+                      include_links := true, validation := 'strict')
+WHERE loan_type = '1-4 family residential mortgage'
+ORDER BY _col;
+```
+
+You should see three pairs of values. At the end of 2009, the balance was 4,151,000 in thousands of dollars and the share was 25.0%. In June 2011 those values were 3,925,000 and 24.9%. Keep amounts and percentages separate. The [test](scripts/check_layouts.py) compares 66 values and their headings with the original annotations, then checks their groups and source links.
+
+With one row label, a caption above visibly indented records can supply `_row_group`. Here the first four loan types belong to “Real estate loans”. The next row returns to the left margin, so “Commercial & Industrial” has a NULL group. This is a layout inference. Verify the boundary in the PDF before using it in a report.
+
+### Three scenarios inside a single grid
+
+On page 1 of `spanning_cells.pdf`, each scenario has its own caption followed by the same headings for 2007 through 2011. The first grid contains three such blocks. A single choice of `header_row` would leave two extra headings in the data.
+
+```sql
+ATTACH '.tools/table-examples/spanning_cells.pdf' AS servers (
+  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-catalog-worker'
+);
+
+SELECT _section_no, _section, count(*) AS records, sum(c_2011) AS total_2011
+FROM servers.read_table(1, 1, layout := 'sections', validation := 'strict')
+GROUP BY ALL ORDER BY _section_no;
+```
+
+Each block has five records. The three sums in printed order are 8,461, 6,810 and 7,289. Filter by `_section` or `_section_no` to select one scenario. Physical `_row` values and optional row links still point to the original lines.
+
+Use this layout for a single ruled grid starting with a caption in the first column. Every block must have a caption, matching complete headings and data. The worker stacks records in printed order and keeps any printed totals in each block. Check for summary rows before aggregating. The separate `sections` catalog table describes headings across the entire document.
+
+### Missing observations, accounting signs and multiple tables
+
+The remaining queries in [irregular.sql](examples/irregular.sql) demonstrate three more cases.
+
+- **European retail statistics** on page 9 of `eu-004.pdf` place 1993 and 1994 under two different headings. With `missing_values := '..'`, 43 detail cells are numeric and 13 are NULL. A missing observation still prevents a verified sum.
+- **Japanese financial statements** in `twotables.pdf` show treasury stock as `△747`. With `accounting := true` the value becomes `-747`. The same option recognizes `▲`, a Unicode minus sign, parenthesized negatives and comma-grouped numbers with a decimal point. Select `missing_values := '―'` separately to interpret the printed horizontal bar as NULL. The original symbol remains available in `cells`.
+- **The survey** in `eu-025.pdf` has three grids on page 2. Selecting the first returns six observations under a single question that spans three responses.
+
+Missing markers are case-sensitive literals separated by a vertical bar, for example `missing_values := '..|N/A|―'`. Matching trims exterior whitespace. Both data options are opt-in for a single native read. They cannot be combined with `all_varchar`, stitching, vision or unit normalization. Strict validation rejects missing detail values. Use review mode to inspect incomplete records.
+
 ## Find the tables in a PDF
 
 After attaching any PDF, start here.
@@ -90,6 +352,56 @@ ORDER BY page, table_no;
 The `extracted` schema stays empty when the connector finds no ruled grids. Try the text search below or [extract a borderless area](#try-a-page-without-borders). Automatic discovery leaves out speculative columns inferred from word spacing.
 
 DuckDB still needs `TYPE vgi` and the worker `LOCATION` for a local PDF. You can leave out `AS report` to use the filename stem, which gives the sample the name `sales`. Bare `SHOW TABLES` follows DuckDB's current search path. Include the catalog and schema to see only the grids for one attachment.
+
+## Link a result to the original table
+
+With the worker built from this checkout, select `viewer_url` from `tables` or `find_tables()`. For a local file the link includes its absolute path, so keep it local. The packaged sales example returns NULL to avoid exposing the installation directory.
+
+To send a link to an editor, supply the publisher’s URL for the **same edition** of the PDF. Use the named catalog with `PDF_PATH` when passing attachment options. Run `make test-flights` to download the verified reports, then run this example from the project root in a fresh DuckDB session.
+
+```sql
+CREATE EXTENSION REPOSITORY IF NOT EXISTS query.farm;
+INSTALL AND LOAD vgi FROM query.farm;
+ATTACH 'pdf_catalog' AS flight_report (
+  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-catalog-worker',
+  PDF_PATH '.tools/flights/january.pdf',
+  SOURCE_URL 'https://rosap.ntl.bts.gov/view/dot/84113/dot_84113_DS1.pdf'
+);
+SELECT page, label, viewer_url FROM flight_report.find_tables('flight cancellations') ORDER BY page;
+SELECT viewer_url FROM flight_report.tables WHERE page = 27 AND table_no = 1;
+```
+
+The second query links to [Table 6A on page 27](https://rosap.ntl.bts.gov/view/dot/84113/dot_84113_DS1.pdf#page=27&viewrect=70,92,652,286). The [PDF fragment](https://www.rfc-editor.org/rfc/rfc8118.html#section-3) gives the physical page and the rectangle’s left, top, width and height in points. Viewer support varies. If the viewer ignores the rectangle, use the page and caption to locate the grid. Keep `locator` for reading the exact grid in SQL.
+
+The worker only constructs links. It never fetches or verifies `SOURCE_URL` and never uploads the PDF. Use an HTTPS address without credentials, a query string or a fragment.
+
+### Cite a row or a single number
+
+Your editor wants to check PSA’s 1,899 cancellations. In the same session, run these [citation queries](examples/flights/citations.sql).
+
+```sql
+SELECT carrier1 AS airline, flight_operations_cancelled AS cancelled,
+       _row_url, _table_url
+FROM flight_report.read_table('Table 6A', layout := 'report', include_links := true)
+WHERE carrier1 = 'PSA AIRLINES';
+
+SELECT value, viewer_url
+FROM flight_report.cells
+WHERE page = 27 AND table_no = 1 AND row_no = 26 AND col_no = 6;
+```
+
+Open [the entire PSA row](https://rosap.ntl.bts.gov/view/dot/84113/dot_84113_DS1.pdf#page=27&search=PSA%20AIRLINES%2094%2021094%201899%209.0%2014&phrase=true&viewrect=70,330,652,13:~:text=PSA%20AIRLINES%2094%2021094%201899%209.0%2014) or [just the cancellation count](https://rosap.ntl.bts.gov/view/dot/84113/dot_84113_DS1.pdf#page=27&search=1899&phrase=true&viewrect=428,330,95,13:~:text=21094-,1899,-9.0). The count appears again on page 29. The second link includes the neighboring values 21094 and 9.0 to help a viewer identify the correct occurrence. The original PDF stays unchanged.
+
+| Where to look | Citation |
+| --- | --- |
+| Both forms of `read_table`, plus `extract_data` | Set `include_links := true` to append `_row_url` and `_table_url`. The default result columns stay unchanged. Stitched tables use each row’s physical page. |
+| `cells`, `fields`, `extract_fields`, `lines` and `search` | Select `viewer_url` to check a cell, field or matching passage. |
+| `elements`, `select_elements`, `read_section`, `footnotes` and `table_notes` | Select `viewer_url` to locate a paragraph, heading, table or note. |
+| Recognized tables in `financials` | Use `viewer_url` for the statement and a column such as `net_income_url` for the source cell in printed units. A missing or ambiguous metric has a NULL citation. |
+
+A link can contain **printed text, surrounding words and an absolute local path**. Review it before sharing. For a public PDF, use `SOURCE_URL` with the matching local file as shown above. To omit text, share a table link or just the page.
+
+Highlighting is best effort. The worker uses text search and a text fragment when the phrase can be located in the embedded text. Repeated, missing or long passages can fall back to a rectangle or the page. Image-only scans have no searchable text layer. Estimated text grids and unverified model rows get page links only. Always check the page and printed value, particularly when a viewer ignores part of the link.
 
 ## Find a table without knowing the page
 
@@ -584,6 +896,8 @@ Use `SHOW TABLES FROM report.main;` to list the helpers and original grids. The 
 | `columns` | Original heading, SQL name, type and missing-value count for each combined column. Row counts exclude headings. |
 | `sections`, `elements` | Heading hierarchy, document order, parent references and source evidence. |
 | `fields`, `footnotes` | Printed fields, form values, notes and source references. |
+| `record_types` | One row per detected kind with the table name under `records`, count, pages, starting label and parent kind. |
+| `record_fields`, `record_issues` | Field evidence and warnings for the [detected records](#query-repeated-records). |
 | `row_roles`, `extraction_issues` | Classification of source rows and evidence for decisions that merit review. |
 | `cells` | Extracted text for every cell including headings. Missing cells are NULL. |
 
@@ -663,16 +977,25 @@ With `qwen3-vl:4b-instruct`, all 200 receipts processed. Of 193 with a single no
 
 Of the 193 scored responses, 44 appeared verbatim on a unique OCR line. One of these still differed from the annotated total. The other 149 responses had no independent confirmation. None had an exact matching label for the descriptive prompt, so strict mode would reject them all. This benchmark measures one transcription task in review mode. It does not establish a safe rate of automated invoice acceptance. See the [release checks](RELEASE-CHECKS.md) for the error analysis.
 
+## Record accuracy and release checks
+
+The [native benchmark](benchmarks/record-cases.json) pairs each detected record with a manually transcribed identifier and checks each requested value. [Additional cases](benchmarks/record-layouts.json) cover adjacent columns and wrapped contact fields. A correct result for these labels does not establish that every record in an unfamiliar PDF was found. Use an independent count and inspect warnings before importing.
+
+See [release checks](RELEASE-CHECKS.md) for results, rejected documents and the limits of the benchmark. The [operations guide](OPERATIONS.md) covers deployment and investigating failed reads. Normal validation runs without a model server.
+
 ## Verification
 
 ```sh
 make check
 make test-wheel
+make test-records
+uv run python scripts/make_record_examples.py
 uv run python scripts/make_sample.py
 uv run python scripts/make_semantic_sample.py
 uv run python scripts/make_scan.py
+uv run python scripts/make_pivot_sample.py
 ```
 
-The first command runs formatting, static checks, unit tests, Haybarn SQLLogicTest over three transports and metadata checks. The second installs the wheel in an isolated environment, exercises real file attachments, scans, strict validation and both provider fixtures in stock DuckDB. The last three regenerate the sample PDFs. The project uses the [Query Farm Python starter](https://github.com/Query-farm/vgi-starter-python/tree/bfb4cba1ab63f1846b728035e2dfc829ba705e46) with vgi-python 0.55.0. Original starter examples live under `examples/starter_demo` and stay out of the installed connector.
+The first command runs formatting, static checks, unit tests, Haybarn SQLLogicTest over three transports and metadata checks. The second installs the wheel in an isolated environment, exercises real file attachments, scans, strict validation and both provider fixtures in stock DuckDB. The third runs just the record walkthrough and regression checks. The last five regenerate the sample PDFs. The project uses the [Query Farm Python starter](https://github.com/Query-farm/vgi-starter-python/tree/bfb4cba1ab63f1846b728035e2dfc829ba705e46) with vgi-python 0.55.0. Original starter examples live under `examples/starter_demo` and stay out of the installed connector.
 
 See [LICENSE](LICENSE) for the 0BSD license.

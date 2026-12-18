@@ -88,3 +88,25 @@ benchmark-receipts: build ## Score 200 annotated receipt images locally using Te
 .PHONY: test-flights
 test-flights: build ## Verify the two DOT reports and build the downloadable demo
 	uv run --with duckdb==2.0.1 python scripts/check_flights.py
+
+.PHONY: test-layouts
+test-layouts: build ## Check grouped headings and repeated sections against five pinned PDFs
+	uv run --with duckdb==2.0.1 python scripts/check_layouts.py
+
+.PHONY: test-records
+test-records: build ## Check labeled blocks, invoice joins, totals and OCR in stock DuckDB
+	uv run --with duckdb==2.0.1 python scripts/check_records.py
+
+.PHONY: benchmark-records benchmark-record-vision stress-records release-local
+benchmark-records: build ## Score labeled public documents and reject per-document regressions
+	uv run --with duckdb==2.0.1 python scripts/benchmark_records.py --baseline benchmarks/records-native.json
+	uv run --with duckdb==2.0.1 python scripts/benchmark_records.py --extra-layouts --output .tools/extra.json --baseline benchmarks/records-extra.json
+
+benchmark-record-vision: build ## Opt in to real page transcription on local Ollama
+	uv run --with duckdb==2.0.1 python scripts/benchmark_records.py --vision --output .tools/record-vision.json
+
+stress-records: build ## Check multi-batch imports and sample peak worker memory at the page limit
+	uv run --with duckdb==2.0.1 --with psutil python scripts/stress_records.py
+
+release-local: build ## Build and verify a versioned release directory without tagging or uploading
+	bash ci/package-release.sh

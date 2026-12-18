@@ -18,6 +18,7 @@ from vgi.table_function import (
 )
 from vgi_rpc import ArrowSerializableDataclass
 
+from .citations import VIEWER_DOC
 from .datasets import Rows
 from .document import document
 from .meta import BOX_EDGES, column, tags
@@ -65,6 +66,7 @@ _RESULTS = [
         (name, "DOUBLE", edge + " edge of the matching line in points from the top left.")
         for name, edge in BOX_EDGES.items()
     ),
+    ("viewer_url", "VARCHAR", VIEWER_DOC),
 ]
 _QUERY = "SELECT page, line_no FROM pdf_catalog.main.search('returns') ORDER BY page, line_no"
 _DESCRIPTION = "Find literal lines or rank passages by BM25 or local embeddings. Context stays on one page."
@@ -109,6 +111,7 @@ class Search(TableFunctionGenerator[SearchArgs, SearchCursor]):
         """Scan forward once. Never carry neighboring text across page boundaries."""
         if not params.attach_opaque_data:
             raise ValueError("Missing PDF attachment")
+        doc = document(params.attach_opaque_data)
         if params.args.mode != "literal":
             matches = rank(
                 params.attach_opaque_data, params.args.phrase, params.args.mode, params.args.page, params.args.context
@@ -117,10 +120,10 @@ class Search(TableFunctionGenerator[SearchArgs, SearchCursor]):
             if not chunk:
                 out.finish()
                 return
-            out.emit(pa.RecordBatch.from_pylist(chunk, schema=params.output_schema))
+            out.emit(pa.RecordBatch.from_pylist(doc.citations.batch(chunk), schema=params.output_schema))
             state.offset += len(chunk)
             return
-        rows = document(params.attach_opaque_data).rows
+        rows = doc.rows
         lines = rows["lines"]
         phrase = params.args.phrase.casefold()
         radius = params.args.context
@@ -147,6 +150,6 @@ class Search(TableFunctionGenerator[SearchArgs, SearchCursor]):
                 }
             )
         if hits:
-            out.emit(pa.RecordBatch.from_pylist(hits, schema=params.output_schema))
+            out.emit(pa.RecordBatch.from_pylist(doc.citations.batch(hits), schema=params.output_schema))
         else:
             out.finish()

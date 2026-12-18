@@ -55,16 +55,26 @@ def main() -> None:
         assert results[8]["rows"] == [(1, "PSA AIRLINES"), (2, "94"), (4, "21094"), (6, "1899"), (8, "9.0"), (9, "14")]
         assert results[-2]["rows"] == [("ENDEAVOR AIR", 1, 0)]
         assert results[-1]["rows"][0] == ("PSA AIRLINES", 1.10, 9.00, 7.90)
-        for name, month, page, scheduled, cancelled in [
-            ("jan", "january", 27, 539747, 16312),
-            ("dec_flights", "december", 29, 590581, 4151),
+        for name, catalog, file, page, scheduled, cancelled in [
+            ("jan_flights", "flight_report", files[0], 27, 539747, 16312),
+            ("dec_flights", "prior_report", files[1], 29, 590581, 4151),
         ]:
+            link = db.execute(f"""SELECT viewer_url FROM {catalog}.find_tables('flight cancellations')
+                WHERE page = {page}""").fetchone()
+            assert link and link[0].startswith(f"{file.resolve().as_uri()}#page={page}&viewrect=")
             assert db.execute(f"SELECT sum(scheduled),sum(cancelled) FROM {name}").fetchall() == [
                 (scheduled, cancelled)
             ]
             assert db.execute(f"""SELECT flight_operations_scheduled,flight_operations_cancelled
-                FROM {month}.read_table({page},1,layout:='report',include_totals:=true)
+                FROM {catalog}.read_table({page},1,layout:='report',include_totals:=true)
                 WHERE _row_type!='detail'""").fetchall() == [(scheduled, cancelled)]
+            assert db.execute(f"""SELECT _total_status, _detail_count,
+                        _sum_flight_operations_scheduled, _sum_flight_operations_cancelled
+                FROM {catalog}.read_table({page},1,layout:='report',include_totals:=true,
+                  sum_columns:='flight_operations_scheduled,flight_operations_cancelled',validation:='strict')
+                WHERE _row_type!='detail'""").fetchall() == [
+                ("matched", 14 if page == 27 else 15, str(scheduled), str(cancelled))
+            ]
             snapshot = db.execute(f"FROM {name} ORDER BY _row")
             (ROOT / f"{name}.json").write_text(
                 json.dumps(
@@ -73,6 +83,25 @@ def main() -> None:
                 )
                 + "\n"
             )
+        # A public citation should preserve the same rectangle without exposing the local path.
+        url = "https://rosap.ntl.bts.gov/view/dot/84113/dot_84113_DS1.pdf"
+        location = str(path).replace("'", "''")
+        db.execute(f"""ATTACH 'pdf_catalog' AS published (
+            TYPE vgi, LOCATION '{location}', PDF_PATH '{files[0].as_posix()}', SOURCE_URL '{url}'
+        )""")
+        assert db.execute("""SELECT t.viewer_url, f.viewer_url
+            FROM published.tables t JOIN published.find_tables('flight cancellations') f USING (page, table_no)
+            WHERE t.page = 27 AND t.table_no = 1""").fetchall() == [(url + "#page=27&viewrect=70,92,652,286",) * 2]
+        linked = db.execute("""SELECT carrier1, flight_operations_cancelled, _row_url, _table_url
+            FROM published.read_table('Table 6A',layout:='report',validation:='strict',include_links:=true)
+            WHERE _row=26""").fetchone()
+        assert linked and linked[:2] == ("PSA AIRLINES", 1899)
+        phrase = "PSA%20AIRLINES%2094%2021094%201899%209.0%2014"
+        assert linked[2] == f"{url}#page=27&search={phrase}&phrase=true&viewrect=70,330,652,13:~:text={phrase}"
+        assert linked[3] == url + "#page=27&viewrect=70,92,652,286"
+        cell = db.execute("""SELECT value, viewer_url FROM published.cells
+            WHERE page=27 AND table_no=1 AND row_no=26 AND col_no=6""").fetchone()
+        assert cell == ("1899", url + "#page=27&search=1899&phrase=true&viewrect=428,330,95,13:~:text=21094-,1899,-9.0")
         (ROOT / "results.json").write_text(json.dumps(results, default=str, indent=2) + "\n")
     with zipfile.ZipFile(ROOT / "flight-cancellations.zip", "w", compression=zipfile.ZIP_DEFLATED) as bundle:
         for asset in [*files, DEMO / "README.md", DEMO / "flights.sql"]:

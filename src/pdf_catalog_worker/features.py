@@ -21,6 +21,7 @@ from vgi.table_function import (
 from vgi_rpc import ArrowSerializableDataclass
 
 from .analysis import STATEMENTS
+from .citations import VIEWER
 from .document import document
 from .locators import locate
 from .meta import BOX_EDGES, column, tags
@@ -111,6 +112,8 @@ FIELDS = {
         CONF,
     ],
 }
+for relation in ("fields", "elements", "footnotes"):
+    FIELDS[relation].append(VIEWER)
 FINANCE = {
     name: [
         column("reporting_period", TEXT, "Year or period printed in the statement."),
@@ -121,6 +124,11 @@ FINANCE = {
         column("locator", TEXT, "Physical source grid."),
         *[
             column(key, pa.decimal128(38, 6), "Printed " + key.replace("_", " ") + " before applying scale.")
+            for key in metrics
+        ],
+        VIEWER,
+        *[
+            column(key + "_url", TEXT, "Source cell for " + key.replace("_", " ") + " before scaling.")
             for key in metrics
         ],
     ]
@@ -174,7 +182,7 @@ def lookup_function(
     """Register a fixed-schema lookup over the same rows exposed by a relation."""
     schema = pa.schema(FIELDS[relation])
     query = f"SELECT count(*) FROM pdf_catalog.main.{sql_name}('{argument}')"
-    types = {INT: "INTEGER", TEXT: "VARCHAR", pa.float64(): "DOUBLE"}
+    types: dict[pa.DataType, str] = {INT: "INTEGER", TEXT: "VARCHAR", pa.float64(): "DOUBLE"}
     docs = [
         {"name": f.name, "type": types[f.type], "description": (f.metadata or {})[b"comment"].decode()} for f in schema
     ]
@@ -225,7 +233,7 @@ def lookup_function(
             if not chunk:
                 out.finish()
                 return
-            out.emit(pa.RecordBatch.from_pylist(chunk, schema=schema))
+            out.emit(pa.RecordBatch.from_pylist(doc.citations.batch(chunk), schema=schema))
             state.offset += len(chunk)
 
     return Lookup

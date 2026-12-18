@@ -184,7 +184,7 @@ def vision_grid(
             raise ValueError("Expected a rectangular table of strings from vision.")
         bounds(reply.get("box"), info)
 
-        return [head, *body]
+        return [[*head], *body]
 
     def check(reply: Row) -> None:
         matrix(reply)

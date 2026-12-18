@@ -12,15 +12,18 @@ _AMOUNT = re.compile(r"[+-]?(?:[0-9]+|[1-9][0-9]{0,2}(?:,[0-9]{3})+)(?:\.[0-9]+)
 _HINT = "Inspect cells or use the default layout with header_row and last_row."
 
 
-def _record(line: list[str | None]) -> bool:
-    return bool((line[0] or "").strip()) and sum(bool(_AMOUNT.fullmatch((v or "").strip())) for v in line[1:]) >= 2
+def _record(line: list[str | None], missing: frozenset[str]) -> bool:
+    measures = [(v or "").strip() for v in line[1:]]
+    return bool((line[0] or "").strip()) and sum(v in missing or bool(_AMOUNT.fullmatch(v)) for v in measures) >= 2
 
 
-def report_rows(grid: Grid, totals: bool) -> tuple[list[str], list[tuple[int, str, list[str | None]]]]:
+def report_rows(
+    grid: Grid, totals: bool, missing: frozenset[str] = frozenset()
+) -> tuple[list[str], list[tuple[int, str, list[str | None]]]]:
     """Combine stacked headings, drop empty spacers and preserve physical source row numbers."""
     lines = [(r, line) for r, line in enumerate(grid, 1) if any((v or "").strip() for v in line)]
-    start = next((i for i, (_, line) in enumerate(lines) if _record(line)), 0)
-    if not start or start + 1 >= len(lines) or not _record(lines[start + 1][1]):
+    start = next((i for i, (_, line) in enumerate(lines) if _record(line, missing)), 0)
+    if not start or start + 1 >= len(lines) or not _record(lines[start + 1][1], missing):
         raise ValueError("Report layout requires a heading and two consecutive labeled numeric rows. " + _HINT)
     # A spanning caption can occupy a single cell above the column headings.
     head = lines[:start]
@@ -38,12 +41,12 @@ def report_rows(grid: Grid, totals: bool) -> tuple[list[str], list[tuple[int, st
     result = []
     for r, line in lines[start:]:
         kind = role(line, [])
-        if not _record(line) or kind not in ("detail", "subtotal", "grand_total"):
+        if not _record(line, missing) or kind not in ("detail", "subtotal", "grand_total"):
             raise ValueError(f"Unrecognized report row {r}. " + _HINT)
         if any("\n" in (v or "").strip() for v in line[1:]):
             raise ValueError(f"Multiple values in report row {r}. " + _HINT)
         if totals or kind == "detail":
-            result.append((r, kind, [line[i] for i in cols]))
+            result.append((r, kind, [None if i and (line[i] or "").strip() in missing else line[i] for i in cols]))
     if not result:
         raise ValueError("Report has no detail rows. " + _HINT)
     return headers(labels), result

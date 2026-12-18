@@ -116,6 +116,11 @@ def check_rows(
             seen.add(line)
     if not count and (strict or require_evidence):
         raise ValueError("No data rows to validate.")
+    check_count(count, expected_rows)
+
+
+def check_count(count: int, expected_rows: int) -> None:
+    """Check the size of the returned relation, including any requested summary rows."""
     if expected_rows and count != expected_rows:
         raise ValueError(f"Expected {expected_rows} data rows but extracted {count}.")
 

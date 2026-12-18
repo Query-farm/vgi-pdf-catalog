@@ -145,7 +145,8 @@ def test_schema_lookup_and_empty_inventory(tmp_path: Path) -> None:
         key = result.attach_opaque_data
         assert key is not None
         schemas = catalog.catalog_contents(attach_opaque_data=key).schemas
-        assert [s.schema.path for s in schemas] == [["main"], ["extracted"]]
+        assert [s.schema.path for s in schemas] == [["main"], ["extracted"], ["records"]]
+        assert not schemas[2].tables
         assert len(schemas[1].tables) == count
         info = catalog.schema_get(path=["EXTRACTED"], attach_opaque_data=key, transaction_opaque_data=None)
         assert info and info.estimated_object_count and info.estimated_object_count["table"] == count
@@ -172,3 +173,54 @@ def test_link_rectangles(rotation: int) -> None:
         180: (370, 20, 390, 60),
         270: (340, 570, 380, 590),
     }[rotation]
+
+
+def test_viewer_links_distinguish_tables_and_keep_file_paths_local(tmp_path: Path) -> None:
+    path = tmp_path / "Quarter #1 and 2.pdf"
+    buf = BytesIO()
+    pdf = Canvas(buf, pagesize=(600, 800), invariant=1)
+    pdf.grid([20, 60, 120], [750, 730, 710])
+    pdf.grid([40, 80, 160], [610, 590, 570])
+    pdf.drawString(22, 734, "Year")
+    pdf.drawString(42, 594, "Date")
+    pdf.showPage()
+    pdf.save()
+    path.write_bytes(buf.getvalue())
+
+    def links(**options: str) -> list[str]:
+        result = LocalPdfCatalog().catalog_attach(
+            name=str(path), options=options, data_version_spec=None, implementation_version=None
+        )
+        assert result.attach_opaque_data
+        return [row["viewer_url"] for row in document(result.attach_opaque_data).rows["tables"]]
+
+    urls = links()
+    assert urls == [
+        path.resolve().as_uri() + suffix
+        for suffix in ("#page=1&viewrect=20,50,100,40", "#page=1&viewrect=40,190,120,40")
+    ]
+    assert "%20%231" in urls[0]
+    public = "https://example.org/report.pdf"
+    assert links(SOURCE_URL=public) == [url.replace(path.resolve().as_uri(), public) for url in urls]
+    assert links() == urls
+    assert all(row["viewer_url"] is None for row in document(snapshot(SAMPLE)).rows["tables"])
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "file:///tmp/doc.pdf",
+        "javascript:alert(1)",
+        "https://x@y/doc.pdf",
+        "https://site/doc#page=1",
+        "https://site/doc?secret=a",
+        "https:///a",
+        "https://s/a b",
+        "https://s/\n",
+    ],
+)
+def test_reject_unsafe_source_urls(url: str) -> None:
+    with pytest.raises(ValueError, match="SOURCE_URL"):
+        LocalPdfCatalog().catalog_attach(
+            name=str(SAMPLE), options={"source_url": url}, data_version_spec=None, implementation_version=None
+        )

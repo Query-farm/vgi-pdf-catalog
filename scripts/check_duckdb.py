@@ -31,6 +31,19 @@ def main() -> None:
         db.execute(f"ATTACH 'src/pdf_catalog_worker/sales.pdf' AS sales (TYPE vgi, LOCATION {worker})")
         db.execute(f"ATTACH {literal(filename)} AS roster (TYPE vgi, LOCATION {worker})")
         db.execute("CREATE TEMP TABLE cells(dummy INT)")
+        source = filename.resolve().as_uri() + "#page=1"
+        for expression in (
+            "roster.read_table(1, 1, include_links:=true)",
+            "roster.extract_data('//table', method:='native', columns:={'name':'VARCHAR'}, include_links:=true)",
+        ):
+            row = db.execute(f"SELECT _row_url, _table_url FROM {expression}").fetchone()
+            assert row and row[0].startswith(source + "&search=Ada%2036&") and row[1].startswith(source + "&viewrect=")
+        assert "_row_url" not in [c[0] for c in db.execute("FROM roster.read_table(1,1)").description]
+        assert (
+            db.execute("SELECT viewer_url FROM roster.cells WHERE row_no=2 AND col_no=1")
+            .fetchone()[0]
+            .startswith(source + "&search=Ada&")
+        )
         assert db.execute("FROM roster.page_1_table_1 SELECT name, age").fetchall() == [("Ada", "36")]
         assert db.execute("SELECT count(*) FROM roster.words").fetchone() == (1204,)
         assert db.execute("SELECT count(*) FROM roster.words WHERE text='two'").fetchone() == (120,)
@@ -38,8 +51,8 @@ def main() -> None:
         assert db.execute("""SELECT table_catalog, count(*) FROM information_schema.tables
                               WHERE table_catalog IN ('roster','sales') AND table_schema='main'
                               GROUP BY 1 ORDER BY 1""").fetchall() == [
-            ("roster", 17),
-            ("sales", 18),
+            ("roster", 20),
+            ("sales", 21),
         ]
         assert (
             db.execute("""SELECT a.product, b.units::INT-a.units::INT AS gain FROM sales.page_1_table_1 a
@@ -183,6 +196,45 @@ def main() -> None:
         else:
             raise AssertionError("Invalid PDF was accepted")
         assert db.execute("SELECT count(*) FROM sales.pages").fetchone() == (2,)
+        db.execute(f"ATTACH 'examples/pivot.pdf' AS shipments (TYPE vgi, LOCATION {worker})")
+        pivot = "layout:='pivot',header_row:=2,row_headers:=2,sum_columns:='value'"
+        assert db.execute(f"""SELECT region, column_group, sum(value)
+            FROM shipments.read_table('Quarterly shipments',{pivot},validation:='strict',expected_rows:=16)
+            GROUP BY ALL ORDER BY ALL""").fetchall() == [
+            ("North", "2024", 33),
+            ("North", "2025", 45),
+            ("South", "2024", 59),
+            ("South", "2025", 71),
+        ]
+        assert db.execute(f"""SELECT count(*), countif(_total_status='matched'), count(_cell_url)
+            FROM shipments.read_table(1,1,{pivot},include_totals:=true,include_links:=true,
+                validation:='strict',expected_rows:=35)""").fetchall() == [(35, 19, 35)]
+        assert (
+            db.execute(f"""SELECT _cell_url FROM shipments.read_table(1,1,{pivot},include_links:=true)
+            WHERE _row=4 AND _col=5""").fetchone()
+            == db.execute("SELECT viewer_url FROM shipments.cells WHERE row_no=4 AND col_no=5").fetchone()
+        )
+        db.execute("DETACH shipments")
+        damaged = Path(tmp) / "incorrect-total.pdf"
+        pdf = Canvas(str(damaged), invariant=1)
+        pdf.grid([50, 160, 270, 380], [710, 680, 650, 620, 590])
+        for i, line in enumerate([("City", "Q1", "Q2"), ("East", "1", "2"), ("West", "3", "4"), ("Total", "4", "9")]):
+            for j, item in enumerate(line):
+                pdf.drawString(60 + 110 * j, 690 - 30 * i, item)
+        pdf.save()
+        db.execute(f"ATTACH {literal(damaged)} AS damaged (TYPE vgi, LOCATION {worker})")
+        for layout, columns in [("pivot", "value"), ("report", "q1,q2")]:
+            options = f"layout:='{layout}',sum_columns:='{columns}',include_totals:=true"
+            assert db.execute(f"""SELECT _detail_count FROM damaged.read_table(1,1,{options})
+                WHERE _total_status='mismatch'""").fetchall() == [(2,)]
+            try:
+                db.execute(f"""FROM damaged.read_table(1,1,{options},validation:='strict')
+                    WHERE _row_type='detail' LIMIT 1""").fetchall()
+            except duckdb.Error as exc:
+                assert "Total check mismatch" in str(exc), exc
+            else:
+                raise AssertionError(f"A filtered query hid a {layout} mismatch")
+        db.execute("DETACH damaged")
         db.execute(f"ATTACH 'examples/annual.pdf' AS annual (TYPE vgi, LOCATION {worker})")
         assert db.execute(
             "SELECT annual.field('Report ID'),annual.field('Filed')::DATE,annual.field('Author'),"
@@ -234,7 +286,53 @@ def main() -> None:
                 assert "ambiguous" in str(exc).lower()
             else:
                 raise AssertionError(query)
+        # Links must describe original physical evidence, including across continuations and numeric scaling.
+        prefix = Path("examples/annual.pdf").resolve().as_uri()
+        citations = db.execute("""
+            SELECT _page, _row_url, _table_url FROM annual.read_table(
+                'Employee Compensation', stitch:=true, normalize_units:=true, include_links:=true
+            ) ORDER BY _page""").fetchall()
+        assert len(citations) == 3
+        for page, row_url, table_url in citations:
+            assert row_url.startswith(f"{prefix}#page={page}&search=")
+            assert table_url.startswith(f"{prefix}#page={page}&viewrect=")
+        assert "%241%2C200" in citations[0][1] and "1200000" not in citations[0][1]
+        for query in [
+            "SELECT viewer_url FROM annual.search('Employment')",
+            "SELECT viewer_url FROM annual.search('Employment', mode:='ranked')",
+            "SELECT viewer_url FROM annual.fields WHERE name='Report ID'",
+            "SELECT viewer_url FROM annual.extract_fields('Report ID')",
+            "SELECT viewer_url FROM annual.select_elements('//paragraph')",
+            "SELECT viewer_url FROM annual.read_section('Employment') WHERE element_type='paragraph'",
+            "SELECT viewer_url FROM annual.table_notes('Employee Compensation')",
+        ]:
+            urls = db.execute(query).fetchall()
+            assert urls and all(url.startswith(prefix + "#page=") for (url,) in urls), (query, urls)
+        assert db.execute("SELECT viewer_url FROM annual.extract_fields('Missing')").fetchone() == (prefix + "#page=1",)
+        evidence = db.execute("""SELECT viewer_url, net_income_url FROM annual.financials.income_statement
+            WHERE reporting_period='2024'""").fetchone()
+        assert evidence and evidence[0].startswith(prefix + "#page=4&viewrect=")
+        assert evidence[1].startswith(prefix + "#page=4&search=%2820%29&")
         db.execute("DETACH annual")
+
+        # The first row of a second Arrow batch must retain its original coordinates.
+        tall = Path(tmp) / "tall.pdf"
+        pdf = Canvas(str(tall), pagesize=(400, 12500), invariant=1)
+        pdf.grid([20, 180, 350], [12480 - 12 * i for i in range(1027)])
+        pdf.setFont("Helvetica", 8)
+        for i in range(1026):
+            pdf.drawString(24, 12471 - i * 12, f"Sku{i}" if i else "Product")
+            pdf.drawString(185, 12471 - i * 12, str(i) if i else "Units")
+        pdf.save()
+        db.execute(f"ATTACH {literal(tall)} AS tall (TYPE vgi, LOCATION {worker})")
+        for sql in (
+            "tall.read_table(1,1,include_links:=true)",
+            "tall.extract_data('//table',columns:={'units':'INTEGER'},include_links:=true)",
+        ):
+            rows = db.execute(f"SELECT _row,units,_row_url FROM {sql} ORDER BY _row").fetchall()
+            assert len(rows) == 1025 and rows[-1][:2] == (1026, 1025)
+            assert "search=Sku1025%201025&" in rows[-1][2]
+        db.execute("DETACH tall")
         db.execute("DETACH sales")
         print(
             "Stock DuckDB",

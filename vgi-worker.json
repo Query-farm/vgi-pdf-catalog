@@ -3,6 +3,8 @@
   "catalog": "pdf_catalog",
   "worker": [".venv/bin/vgi-pdf-catalog-worker"],
   "checks": [
+    {"name":"record type discovery on a grid-only PDF","sql":"SELECT count(*) FROM pdf_catalog.main.record_types","rows":[[0]]},
+    {"name":"labeled records","sql":"SELECT _page, report_type FROM pdf_catalog.main.read_records(starts_with := 'Report type', columns := {'Report type':'VARCHAR'}, expected_rows := 2, validation := 'strict') ORDER BY _page","rows":[[1,"Fictional sales example"],[2,"Fictional sales example"]]},
     {"name":"lookup anywhere","sql":"SELECT sum(units) FROM pdf_catalog.main.read_table('Q2')","rows":[[32]]},
     {"name":"table path","sql":"SELECT sum(units) FROM pdf_catalog.main.read_table('/document/page[1]/table[1]')","rows":[[25]]},
     {"name":"lookup candidates","sql":"SELECT locator FROM pdf_catalog.main.find_tables('sales') ORDER BY page","rows":[["/document/page[1]/table[1]"],["/document/page[2]/table[1]"]]},

@@ -37,7 +37,13 @@ class Fixture(BaseHTTPRequestHandler):
         assert "scanned-invoice.pdf" not in prompt
         self.calls.append(self.path)
         box = [80, 300, 900, 540]
-        if "Invoice number" in prompt:
+        if "Transcribe repeated labeled records" in prompt:
+            obj = {
+                "records": [
+                    {"invoice_number": {"value": "48217", "box": box}, "amount_due": {"value": "$105.50", "box": box}}
+                ]
+            }
+        elif "Invoice number" in prompt:
             obj = {
                 "Invoice number": {"value": "48217", "box": box},
                 "Amount due": {"value": "$105.50", "box": box},
@@ -72,10 +78,13 @@ def run(sql: str) -> None:
     with duckdb.connect() as db:
         results = []
         statements = db.extract_statements(sql)
+        record_sql = """SELECT invoice_number, amount_due, _validation FROM invoice.read_records(
+            method:='vision',page:=1,starts_with:='Invoice number',
+            columns:={'Invoice number':'VARCHAR','Amount due':'DECIMAL(10,2)'})"""
         if sys.argv[1] == "plan":
             for stmt in statements[:-3]:
                 db.execute(stmt)
-            for stmt in statements[-3:]:
+            for stmt in [*statements[-3:], *db.extract_statements(record_sql)]:
                 for prefix in ("DESCRIBE ", "EXPLAIN "):
                     db.execute(prefix + stmt.query).fetchall()
                 db.execute(stmt.query.rstrip().rstrip(";") + " LIMIT 0").fetchall()
@@ -83,6 +92,8 @@ def run(sql: str) -> None:
         for statement in statements:
             results.append(db.execute(statement).fetchall())
         fields, grid, typed = results[-3:]
+        answer = db.execute(record_sql).fetchall()
+        assert len(answer) == 1 and answer[0][::2] == ("48217", "matched") and str(answer[0][1]) == "105.50", answer
         assert (
             db.execute("""SELECT name,value,status,evidence FROM invoice.extract_fields(
         '["Invoice number","Amount due","Supplier","Purchase order"]',method:='vision') ORDER BY name""").fetchall()
@@ -121,6 +132,7 @@ def run(sql: str) -> None:
                 raise AssertionError("Weak evidence or implicit external inference was accepted")
         db.execute("DETACH invoice")
         db.execute(statements[-4].query.replace("OCR 'auto',", ""))
+        assert db.execute(record_sql).fetchone()[2] == "vision_only"
         unknown = db.execute(
             "SELECT _headers,_values,_validation FROM invoice.read_table(1,'Produce orders',"
             "method:='vision') ORDER BY _row"
@@ -148,7 +160,7 @@ def main() -> None:
                 "PDF_CATALOG_VISION_API_KEY": "fixture-key",
                 "PDF_CATALOG_VISION_BASE_URL": f"http://127.0.0.1:{server.server_port}/v1",
                 "PDF_CATALOG_VISION_CACHE": str(Path(tmp) / kind),
-                "PDF_CATALOG_VISION_MAX_CALLS": "3",
+                "PDF_CATALOG_VISION_MAX_CALLS": "4",
                 "PDF_CATALOG_VISION_MAX_TOKENS": "512",
             }
             Fixture.calls.clear()
@@ -158,7 +170,7 @@ def main() -> None:
                 subprocess.run(
                     [sys.executable, __file__, "query"], env=env, text=True, input=sql, check=True, timeout=60
                 )
-                assert len(Fixture.calls) == 3
+                assert len(Fixture.calls) == 4
             capped = subprocess.run(
                 [sys.executable, __file__, "query"],
                 env=env,
@@ -168,8 +180,8 @@ def main() -> None:
                 timeout=60,
             )
             assert capped.returncode and "Daily external vision request limit reached" in capped.stderr, capped.stderr
-            assert len(Fixture.calls) == 3
-            print(kind, "passed all three SQL functions, cache reuse and budget refusal.")
+            assert len(Fixture.calls) == 4
+            print(kind, "passed all four SQL functions, cache reuse and budget refusal.")
         server.shutdown()
         thread.join()
 

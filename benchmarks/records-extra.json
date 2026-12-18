@@ -1,0 +1,114 @@
+{
+  "cases": {
+    "directory-100.pdf": {
+      "exact": 1,
+      "expected": 1,
+      "extra": 0,
+      "fields": 2,
+      "matched_fields": 2,
+      "missing": 0,
+      "returned": 1,
+      "silent": 0,
+      "strict_pass": 1,
+      "wrong_strict": 0
+    },
+    "directory-103.pdf": {
+      "exact": 1,
+      "expected": 1,
+      "extra": 0,
+      "fields": 2,
+      "matched_fields": 2,
+      "missing": 0,
+      "returned": 1,
+      "silent": 0,
+      "strict_pass": 1,
+      "wrong_strict": 0
+    },
+    "directory-110.pdf": {
+      "exact": 2,
+      "expected": 2,
+      "extra": 0,
+      "fields": 2,
+      "matched_fields": 2,
+      "missing": 0,
+      "returned": 2,
+      "silent": 0,
+      "strict_pass": 1,
+      "wrong_strict": 0
+    },
+    "directory-113.pdf": {
+      "exact": 1,
+      "expected": 1,
+      "extra": 0,
+      "fields": 2,
+      "matched_fields": 2,
+      "missing": 0,
+      "returned": 1,
+      "silent": 0,
+      "strict_pass": 1,
+      "wrong_strict": 0
+    },
+    "directory-115.pdf": {
+      "exact": 1,
+      "expected": 1,
+      "extra": 0,
+      "fields": 2,
+      "matched_fields": 2,
+      "missing": 0,
+      "returned": 1,
+      "silent": 0,
+      "strict_pass": 1,
+      "wrong_strict": 0
+    },
+    "directory-116.pdf": {
+      "exact": 1,
+      "expected": 1,
+      "extra": 0,
+      "fields": 2,
+      "matched_fields": 2,
+      "missing": 0,
+      "returned": 1,
+      "silent": 0,
+      "strict_pass": 1,
+      "wrong_strict": 0
+    },
+    "directory-96.pdf": {
+      "exact": 1,
+      "expected": 1,
+      "extra": 0,
+      "fields": 2,
+      "matched_fields": 2,
+      "missing": 0,
+      "returned": 1,
+      "silent": 0,
+      "strict_pass": 1,
+      "wrong_strict": 0
+    },
+    "directory-97.pdf": {
+      "exact": 1,
+      "expected": 1,
+      "extra": 0,
+      "fields": 1,
+      "matched_fields": 1,
+      "missing": 0,
+      "returned": 1,
+      "silent": 0,
+      "strict_pass": 1,
+      "wrong_strict": 0
+    }
+  },
+  "manifest": "464a2a347f65f031c665e14ce61cdc69ab689f00220a991ac3165c2173ec7707",
+  "method": "native",
+  "total": {
+    "exact": 9,
+    "expected": 9,
+    "extra": 0,
+    "fields": 15,
+    "matched_fields": 15,
+    "missing": 0,
+    "returned": 9,
+    "silent": 0,
+    "strict_pass": 8,
+    "wrong_strict": 0
+  }
+}

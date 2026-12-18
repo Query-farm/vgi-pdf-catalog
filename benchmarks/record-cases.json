@@ -1,0 +1,26 @@
+{
+  "sources": {
+    "invoices": ["https://codeload.github.com/invoice-x/invoice2data/zip/f138fa6c85de6b4fea782af9d889219bef1ecca2","de96004cd8580596d2f6e647a3bdb8359095085693aaa7296400d1c717ed0f06"],
+    "forms": ["https://codeload.github.com/jsvine/pdfplumber/zip/af4c1b149d736e876197c345a6b0378d17b3d189","26f10a4f1b3a428459b171a13422e71acb3402407207461fb661ddc24f5942b8"],
+    "contracts": ["https://codeload.github.com/tabulapdf/tabula-java/zip/2cdf3b4fd3f7e921dca8cc6814cdd9316be40f0f","52365866df98280ed684944baa432c0a49b8dbd86914a878bd78271a07c13987"],
+    "directory": ["https://scdd.ca.gov/wp-content/uploads/sites/33/2018/06/County-Resource-Packet-1.pdf","0af02008f6320bbdf15521742ad1a81cb40419fcce7aa2a67a94e6ff852a12c5"],
+    "heritage": ["https://heritagefcu.com/wp-content/uploads/2024/03/Statement-Sample-Copy.pdf","6a1a4da398a68f41d4579e31a856558f87f149c7e52495e50caadb3faad2610a"],
+    "bluente": ["https://www.bluente.com/uses/bank-statement-example/en.pdf","17468444f40376c0ec61c54c13998cc795fa7d65b490edc6e219f8d52ea2abbb"]
+  },
+  "cases": [
+    {"source":"invoices","file":"AmazonWebServices.pdf","fields":["Invoice Number","Invoice Date"],"rows":[["42183017","August 3, 2014"]]},
+    {"source":"invoices","file":"FlipkartInvoice.pdf","fields":["Invoice No","Order Date","Invoice Date"],"rows":[["# BLR_WFLD20151000982590","15-10-2015","20-10-2015"]]},
+    {"source":"invoices","file":"AzureInterior.pdf","fields":["Invoice number","Total","Payment terms"],"rows":[["INV/2023/03/0008","$279.84","15 Days"]]},
+    {"source":"invoices","file":"SammyMaystoneLinesTest.pdf","fields":["Description","Parts","Tax"],"rows":[["Repair","1 x cap_a","0.2%"],["Cleaning","2 x shop supplies","0.4%"]]},
+    {"source":"invoices","file":"camelot-bol100649863.pdf","fields":["Datum","Vervaldatum","Besteldatum","Factuurnummer"],"rows":[["29 oktober 2015","12 november 2015","27 oktober 2015","8587333880016"]]},
+    {"source":"forms","file":"150109DSP-Milw-505-90D.pdf","fields":["Case Tracking Number","Agency"],"rows":[["150109-DSP-Milw-505","Bureau of Milwaukee Child Welfare"]]},
+    {"source":"forms","file":"issue-13-151201DSP-Fond-581-90D.pdf","fields":["Case Tracking Number","Agency"],"rows":[["151201-DSP-FOND-581","Fond du Lac County Department of Social Services"]]},
+    {"source":"contracts","file":"sydney_disclosure_contract.pdf","fields":["Name","Effective Date","Duration"],"rows":[["Reino International Pty Ltd trading as Duncan Solutions","13 May 2013","15 Weeks"]]},
+    {"source":"directory","page":94,"fields":["Telephone","Fax"],"rows":[["(909) 387-2978","(909) 387-2989"]]},
+    {"source":"directory","page":98,"fields":["Telephone","Fax"],"rows":[["(909) 382-3800","(909) 696-2004"]]},
+    {"source":"directory","page":111,"fields":["Telephone","Fax"],"rows":[["(909) 387-0683","(909) 387-3444"],["(909) 885-3020","(909) 885-1869"]]},
+    {"source":"directory","page":133,"fields":["Telephone","Fax"],"rows":[["(909) 386-8701","(909) 386-8786"]]},
+    {"source":"heritage","fields":["Account Number","Statement Date"],"rows":[["123456789","Jan 01, 2012 thru Jan 29, 2012"]]},
+    {"source":"bluente","fields":["Account Number","Statement Date","Statement Period","Customer Since"],"rows":[["*****4892","September 30, 2025","September 1 - September 30, 2025","March 2018"]]}
+  ]
+}

@@ -15,7 +15,11 @@ DOC = (
     "or opt into stitching for detail rows from a continuous table. Verify inferred units and summary rows "
     "against the original text before aggregating. "
     "Use ranked search for BM25, or semantic mode after installing the local model. "
+    "Start with record_types. Each kind is a table under records. "
+    "Use read_records for custom boundaries or validation. Inspect record_issues for warnings. "
     "Recognized financial statements appear under financials, with amounts in printed units. "
+    "Request include_links := true with read_table or extract_data for _row_url and _table_url. "
+    "Use viewer_url on cells, fields, search results and elements to check the source. "
     "The parser looks for ruled grids. Image-only pages may need separate OCR."
 )
 KEYWORDS = json.dumps(["PDF", "document", "text extraction", "layout", "tables", "cells"])
@@ -44,6 +48,14 @@ TASKS = [
     {"name": "notes", "prompt": "List all footnotes in order."},
     {"name": "q2_note", "prompt": "Find the Q2 table note by its label."},
     {"name": "details", "prompt": "Count the rows classified as detail."},
+    {
+        "name": "labeled_records",
+        "prompt": "Use read_records with the Report type label to return the report type per page in order.",
+    },
+    {"name": "record_label_count", "prompt": "Using the records schema, count blocks starting with Report type."},
+    {"name": "record_type_count", "prompt": "How many record types were automatically detected in this PDF?"},
+    {"name": "record_field_count", "prompt": "How many automatically detected record field observations are there?"},
+    {"name": "record_warning_count", "prompt": "Count the automatic record extraction warnings."},
     {"name": "warnings", "prompt": "Does the sample have zero extraction warnings?"},
     {"name": "find_sales", "prompt": "Find every sales table and show its page and locator in document order."},
     {"name": "document_label", "prompt": "Read the Q2 table by label anywhere in the report and total its units."},

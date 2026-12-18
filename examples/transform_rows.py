@@ -12,7 +12,7 @@ equals the input schema, so it works on any table that has a ``value`` column.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Annotated, cast
+from typing import Annotated
 
 import pyarrow as pa
 import pyarrow.compute as pc
@@ -54,8 +54,10 @@ class PositiveOnly(TableInOutGenerator[PositiveOnlyArgs]):
     ) -> None:
         """Filter each incoming batch and emit the survivors."""
         value = batch.column("value")
-        # NULL -> drop. cast: pyarrow-stubs types compute results loosely.
-        keep = cast("pa.BooleanArray", pc.fill_null(pc.greater(value, pa.scalar(0, type=value.type)), pa.scalar(False)))
+        # Drop nulls as well as non-positive values.
+        keep = pc.fill_null(pc.greater(value, pa.scalar(0, type=value.type)), pa.scalar(False))
+        if not isinstance(keep, pa.BooleanArray):
+            raise TypeError("Expected a boolean filter for the value column")
         out.emit(batch.filter(keep))
 
 

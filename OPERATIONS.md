@@ -10,28 +10,59 @@ Use this release for local DuckDB sessions where the operator controls the SQL a
 4. Start with the [validated invoice](examples/validated-invoice.sql). Replace the supplier-specific checks with your own. Stage the results in a transaction. Require all critical fields, validate row counts where known, reconcile printed totals and enforce unique business keys before writing downstream. Run DuckDB with `-bail`. Roll back on failure and send the original page for review.
 5. Retain the source SHA-256 from `document`, worker version, extraction options, model revision, source page and row alongside approved records. Restrict access to source documents and intermediate tables. Review a sample of accepted rows and every rejected document after a model, OCR, supplier or dependency change.
 
+For [repeated records](README.md#query-repeated-records), fix the boundary labels and column types for each document family. Check the number of records against an independent source and verify all child links. Inspect `record_issues` for automatic reads or rerun explicit reads with `output := 'issues'` in review mode. Require `reconcile := true` only when invoice totals equal the sum of unadjusted line amounts. Treat field evidence and viewer links as sensitive data.
+
 Strict mode checks consistency. Two readings can share a transcription error. An undetected grid, quoted field or unsupported layout needs review. The automatic catalog tables expose extraction candidates and have no implicit validation policy.
+
+### Investigate a rejected record
+
+For a detected invoice, inspect `bills.record_issues` first. Use `viewer_url` to open the source, then join `record_fields` by `_record_id` to see every observation, including repeated values. Explicit schemas can raise different warnings. To see them, repeat the read in review mode with the same boundaries and column types. Remove count, required field and reconciliation assertions during investigation.
+
+```sql
+SELECT page, field_name, issue, viewer_url
+FROM directory.read_records(
+  starts_with := 'Employee ID', ends_with := 'Annual salary',
+  columns := {'Employee ID':'VARCHAR', 'Name':'VARCHAR',
+              'Department':'VARCHAR', 'Annual salary':'DECIMAL(12,2)'},
+  output := 'issues'
+)
+ORDER BY page, field_name;
+```
+
+The [directory example](examples/directory.pdf) returns zero warnings. For a failure, change `output` to `'fields'` and select `page, field_name, value, viewer_url` to see the original strings. Evidence includes labels outside the projected schema. Restrict access accordingly.
+
+| Warning | What to inspect |
+| --- | --- |
+| `missing_identifier`, `duplicate_identifier`, `missing_parent`, `invalid_parent` | Inspect each boundary in page order. Look for blank IDs, repeated headings or children preceding the parent. |
+| `parent_label_changed`, `start_label_changed`, `duplicate_parent` | Compare the printed labels on both sides of the break. An ambiguous parent leaves the child unlinked. Check the source before joining. |
+| `ambiguous_value` | Inspect a possible second value, a line wrap or text from an adjacent column. The original line is available in `lines`. |
+| `missing_field`, `duplicate_field`, `invalid_type_or_units` | Compare the raw observations with the requested label, type, scale and currency. Resolve repeats before importing. |
+| `inferred_boundary`, `missing_end`, `page_gap`, `oversized_record`, `unmapped_fields` | Confirm where each record starts and ends. Specify the intended boundary and projection, then verify the count independently. |
+| `ambiguous_columns`, `possible_merged_fields` | Inspect word positions for side-by-side records. Avoid assigning values based on reading order alone. |
+| `ambiguous_line_columns`, `uncertain_line_boundary`, `missing_description`, `incomplete_line` | Compare the original grid and row roles with the recognized child rows. |
+| `total_incomplete`, `total_mismatch`, `line_total_mismatch` | Check line prices, quantities, currency, missing items, adjustments and any separate subtotals. An invoice with no recognized children needs a separate check or `reconcile := true`. |
+| `low_ocr`, `vision_only`, `conflict` | Check the source image. A Tesseract score below 60 triggers a warning. Verify model transcriptions against independent evidence. |
 
 ## Build and verify
 
-Use Python 3.14 and DuckDB 2.0.1. For scans install Tesseract with the required language files on the worker's PATH. In a clean checkout run the following commands.
+Use Python 3.14 and DuckDB 2.0.1. For scans install Tesseract with the required language files on the worker's PATH. For the local release check, run these commands sequentially.
 
 ```sh
-make check
-make test-wheel
-make test-pdf-corpus
-make benchmark-icdar
-uv build
+make -j1 check
+make -j1 test-wheel
+make -j1 release-local
 ```
 
-`make test-wheel` builds a source archive and wheel, installs the wheel into an isolated environment using the locked dependency constraints and checks its dependency graph. It exercises the bundled sample, file attachments, strict queries, OCR reconciliation, rollback and both external adapters against local HTTP fixtures. The two corpus commands fetch pinned inputs when absent. See [coverage and scoring limits](README.md#test-against-annotated-government-reports).
+`make test-wheel` installs the wheel into an isolated environment and checks stock DuckDB, OCR, rollback and both provider protocols using local fixtures. `make release-local` stages the wheel, source distribution, runtime constraints, two runnable ZIP files and SHA-256 checksums under `dist/v0.2.0/`. It executes both extracted walkthroughs and does not publish. These checks require no model server or API credentials.
 
-For deployment install the verified wheel and the dependency versions from the same checkout. Keep the previous environment intact so jobs can switch back by changing the worker path.
+The release workflow also runs the public PDF corpus, ICDAR, layout tests, native record benchmarks and stress checks serially before packaging. Run these on a CI runner. The public suites require downloads, and the record benchmark needs Poppler's `pdfseparate`. The optional live vision benchmark is outside these checks. See [release checks](RELEASE-CHECKS.md) for scope and limitations.
+
+For deployment install the verified wheel with the constraints included alongside it. Keep the previous environment intact so jobs can switch back by changing the worker path.
 
 ```sh
+(cd dist/v0.2.0 && shasum -a 256 --check SHA256SUMS)
 uv venv --python 3.14 .runtime
-uv export --locked --no-dev --no-emit-project --no-hashes -o dist/runtime-constraints.txt
-uv pip install --python .runtime/bin/python -c dist/runtime-constraints.txt dist/vgi_pdf_catalog_worker-0.1.0-py3-none-any.whl
+uv pip install --python .runtime/bin/python -c dist/v0.2.0/runtime-constraints.txt dist/v0.2.0/vgi_pdf_catalog_worker-0.2.0-py3-none-any.whl
 uv pip check --python .runtime/bin/python
 PDF_TEST_WORKER="$PWD/.runtime/bin/vgi-pdf-catalog-worker" uv run --with duckdb==2.0.1 python scripts/check_invoice.py
 ```

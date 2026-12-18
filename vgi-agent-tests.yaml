@@ -68,3 +68,14 @@ tasks:
     reference_sql: >-
       SELECT product, units FROM pdf_catalog.main.extract_data('Q2', page := 2,
       columns := {'product':'VARCHAR','units':'INTEGER'}) ORDER BY product
+  - name: labeled_records
+    reference_sql: >-
+      SELECT _page, report_type FROM pdf_catalog.main.read_records(starts_with := 'Report type') ORDER BY _page
+  - name: record_label_count
+    reference_sql: SELECT count(*) FROM pdf_catalog.records.read_records(starts_with := 'Report type')
+  - name: record_type_count
+    reference_sql: SELECT count(*) FROM pdf_catalog.main.record_types
+  - name: record_field_count
+    reference_sql: SELECT count(*) FROM pdf_catalog.main.record_fields
+  - name: record_warning_count
+    reference_sql: SELECT count(*) FROM pdf_catalog.main.record_issues

@@ -174,13 +174,16 @@ def financial(rows: Inventory, g: Row, grid: Matrix, context: str) -> None:
                             "page": g["page"],
                             "table_no": g["table_no"],
                             "locator": g["locator"],
+                            "_metric_cells": {},
                         },
                     )
                     if key in item:
                         item[key] = None
+                        item["_metric_cells"].pop(key, None)
                         issue(rows, g, "duplicate_metric", f"{key} occurs more than once for {period}.")
                     else:
                         item[key] = Decimal(raw)
+                        item["_metric_cells"][key] = (r, c)
         if entries:
             rows.setdefault(name, []).extend(entries.values())
         else:

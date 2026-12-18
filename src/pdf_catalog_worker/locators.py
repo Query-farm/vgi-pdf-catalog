@@ -22,6 +22,7 @@ from vgi_rpc import ArrowSerializableDataclass
 from .datasets import GridKey, Rows
 from .document import Document, document
 from .labels import matching_labels
+from .layouts import HINTS
 from .meta import column, tags
 from .structure import SCOPE, descendants
 
@@ -121,6 +122,8 @@ _FIELDS = [
     ("extracted_name", "VARCHAR", "Corresponding table in the extracted schema."),
     ("row_count", "INTEGER", "Number of source rows including the header."),
     ("column_count", "INTEGER", "Number of source columns."),
+    ("viewer_url", "VARCHAR", "Open the PDF at this page and table rectangle. NULL for the built-in sample."),
+    *HINTS,
 ]
 _QUERY = "SELECT page, locator FROM pdf_catalog.main.find_tables('sales') ORDER BY page, table_no"
 _DESCRIPTION = (

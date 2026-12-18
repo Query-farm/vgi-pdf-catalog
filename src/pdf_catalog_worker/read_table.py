@@ -13,6 +13,7 @@ from itertools import pairwise
 from typing import Annotated, Any
 
 import pyarrow as pa
+import pyarrow.compute as pc
 from pdfplumber.table import words_to_edges_v
 from pdfplumber.utils.clustering import cluster_objects
 from vgi.arguments import AnyArrowValue, Arg
@@ -22,14 +23,18 @@ from vgi.table_function import BindParams, OutputCollector, ProcessParams, Table
 from vgi_rpc import ArrowSerializableDataclass
 
 from .analysis import number
-from .datasets import Rows, infer
+from .citations import LINK_ARG, data_schema, link_batch, link_schema
+from .datasets import Rows, arrow_type, infer
 from .document import MAX_ITEMS, Grid, document, headers
 from .labels import lookup
+from .layouts import clean, markers, section_table
 from .locators import locate, match_tables
 from .meta import column, tags
+from .pivot import pivot_table
 from .report import report_rows, ungroup
 from .structured import PROVENANCE, _cast
-from .validation import check_rows, check_source, unambiguous
+from .totals import reconcile
+from .validation import check_count, check_rows, check_source, unambiguous
 from .vision import vision_grid
 
 
@@ -105,10 +110,29 @@ class ReadArgs:
         Arg(
             "layout",
             default="grid",
-            choices=["grid", "report"],
-            doc="Report combines stacked headings, removes empty spacers and reads US digit grouping.",
+            choices=["grid", "report", "pivot", "sections"],
+            doc="Report joins headings. Pivot returns cells. Sections stack captioned blocks.",
         ),
     ] = "grid"
+    row_headers: Annotated[
+        int,
+        Arg("row_headers", default=1, ge=1, doc="Pivot row dimensions on the left, including the leaf label."),
+    ] = 1
+    missing_values: Annotated[
+        str, Arg("missing_values", default="", doc="Exact missing values separated by |, for example ..|N/A.")
+    ] = ""
+    accounting: Annotated[
+        bool,
+        Arg("accounting", default=False, doc="Parse grouped numbers, parentheses and Japanese triangle negatives."),
+    ] = False
+    sum_columns: Annotated[
+        str,
+        Arg(
+            "sum_columns",
+            default="",
+            doc="Check sums of comma-separated columns. For pivot use value to check both axes.",
+        ),
+    ] = ""
     stitch: Annotated[
         bool, Arg("stitch", default=False, doc="Combine detected continuations. Return detail rows with provenance.")
     ] = False
@@ -117,9 +141,10 @@ class ReadArgs:
         Arg(
             "include_totals",
             default=False,
-            doc="With stitch or report layout, also return subtotal and grand total rows.",
+            doc="Return printed summary rows and any pivot summary columns alongside details.",
         ),
     ] = False
+    include_links: Annotated[bool, LINK_ARG] = False
     normalize_units: Annotated[
         bool, Arg("normalize_units", default=False, doc="Expand stated scales and convert percentages to ratios.")
     ] = False
@@ -130,15 +155,6 @@ class ReadCursor(ArrowSerializableDataclass):
     """Zero-based index in the original grid."""
 
     offset: int = 0
-
-
-def arrow_type(sql_type: str) -> pa.DataType:
-    """Map the inferred SQL types to the exact Arrow types used for transport."""
-    if sql_type.startswith("DECIMAL("):
-        precision, scale = sql_type[8:-1].split(",")
-        return pa.decimal128(int(precision), int(scale))
-    scalar_types: dict[str, pa.DataType] = {"BIGINT": pa.int64(), "DATE": pa.date32(), "VARCHAR": pa.string()}
-    return scalar_types[sql_type]
 
 
 def text_grid(words: Rows) -> Grid:
@@ -207,6 +223,7 @@ def table_number(key: bytes | None, args: ReadArgs) -> int:
     return selector
 
 
+@lru_cache(maxsize=3)
 def selected(key: bytes | None, args: ReadArgs) -> Grid:
     """Validate coordinates against this attachment, including header-only tables."""
     if not key:
@@ -233,6 +250,11 @@ def selected(key: bytes | None, args: ReadArgs) -> Grid:
         grid = grid[: args.last_row]
     if not 0 <= args.header_row <= len(grid):
         raise ValueError(f"header_row must be between 0 and {len(grid)} for this table")
+    if args.layout == "grid" and (args.missing_values or args.accounting):
+        missing = markers(args.missing_values)
+        return grid[: args.header_row] + [
+            [clean(v, missing, args.accounting) for v in line] for line in grid[args.header_row :]
+        ]
     return grid
 
 
@@ -326,21 +348,42 @@ def vision_result(key: bytes, args: ReadArgs, schema: pa.Schema) -> pa.Table:
 
 def read_schema(key: bytes | None, args: ReadArgs) -> pa.Schema:
     """Bind opt-in transformations without consulting providers."""
+    return link_schema(_base_schema(key, args), args.include_links, pivot=args.layout == "pivot")
+
+
+def _base_schema(key: bytes | None, args: ReadArgs) -> pa.Schema:
     if not key:
         raise ValueError("Missing PDF attachment")
+    if args.missing_values or args.accounting:
+        markers(args.missing_values)
+        if args.method != "native" or args.normalize_units or args.all_varchar or args.stitch:
+            raise ValueError(
+                "Missing values and accounting require a native read without raw text, scaling or stitching."
+            )
+    if args.layout == "sections" and (
+        args.stitch or args.normalize_units or args.method != "native" or args.include_totals or args.sum_columns
+    ):
+        raise ValueError("Sections stack native blocks as printed. Omit stitching, normalization and total options.")
     if args.layout == "report" and (args.stitch or args.normalize_units or args.method != "native"):
         raise ValueError("Report layout reads one native grid without stitching or unit scaling.")
-    if args.include_totals and not args.stitch and args.layout != "report":
-        raise ValueError("include_totals requires stitch := true")
-    if (args.stitch or args.normalize_units or args.method == "vision" or args.layout == "report") and (
+    if args.sum_columns and not args.sum_columns.strip():
+        raise ValueError("Specify at least one data column in sum_columns.")
+    if args.layout == "pivot":
+        if args.stitch or args.normalize_units or args.method != "native" or args.strategy != "lines":
+            raise ValueError("Pivot layout requires a single native ruled grid without unit scaling.")
+        if args.sum_columns.strip().lower() not in ("", "value"):
+            raise ValueError("Pivot sums require sum_columns := 'value'.")
+    elif args.row_headers != 1:
+        raise ValueError("row_headers requires pivot layout.")
+    if (args.include_totals or args.sum_columns) and not args.stitch and args.layout == "grid":
+        raise ValueError("include_totals requires stitch := true, report or pivot layout, as does sum_columns.")
+    if (args.stitch or args.normalize_units or args.method == "vision" or args.layout in ("report", "sections")) and (
         args.strategy != "lines"
         or args.header_row != 1
         or args.last_row
         or any((args.x0, args.top, args.x1, args.bottom))
     ):
-        raise ValueError(
-            "Stitching, normalization, report layout and vision require default row, strategy and region settings."
-        )
+        raise ValueError("Use default row and region settings with ruled grids for this layout.")
     if args.method == "vision":
         return vision_plan(key, args)[0]
     if args.validation == "strict" or args.require_evidence:
@@ -353,15 +396,29 @@ def read_schema(key: bytes | None, args: ReadArgs) -> pa.Schema:
         if args.validation == "strict":
             for g in doc.rows["tables"]:
                 if (args.stitch and g["root"] == anchor["root"]) or (not args.stitch and g is anchor):
-                    check_source(doc, g, args.header_row, reconstructed=args.layout == "report")
-    if args.stitch or args.normalize_units or args.layout == "report":
+                    check_source(doc, g, args.header_row, reconstructed=args.layout != "grid")
+    if args.stitch or args.normalize_units or args.layout != "grid":
         table = prepared(key, args)
         if args.validation == "strict" or args.expected_rows or args.require_evidence:
-            data = table.select([n for n in table.column_names if not n.startswith("_")])
+            expected = args.expected_rows
+            if args.include_totals and (args.sum_columns or args.layout == "pivot"):
+                # Printed margins may have intentionally blank dimensions or ranks.
+                check_count(len(table), expected)
+                mask = pc.equal(table.column("_row_type"), pa.scalar("detail"))
+                if args.layout == "pivot":
+                    mask = pc.and_(mask, pc.equal(table.column("_column_type"), pa.scalar("detail")))
+                table = table.filter(mask)
+                expected = 0
+            dimensions = [n for n in table.column_names if not n.startswith("_")]
+            if "_section_no" in table.column_names:
+                dimensions.append("_section_no")
+            if "_row_group" in table.column_names:
+                dimensions.append("_row_group")
+            data = table.select(dimensions)
             check_rows(
-                (r.values() for r in data.to_pylist()),
+                ([v if k != "_row_group" or v is not None else 0 for k, v in r.items()] for r in data.to_pylist()),
                 args.validation,
-                args.expected_rows,
+                expected,
                 require_evidence=args.require_evidence,
             )
         return table.schema
@@ -370,32 +427,64 @@ def read_schema(key: bytes | None, args: ReadArgs) -> pa.Schema:
     return grid_schema(grid, args)
 
 
+@lru_cache(maxsize=3)
 def prepared(key: bytes | None, args: ReadArgs) -> pa.Table:
-    """Resolve the physical anchor before caching its interpreted relation."""
+    """Compute the complete interpreted relation once across binding and successive batches."""
     if not key:
         raise ValueError("Missing PDF attachment")
-    if args.layout == "report":
-        return report_table(key, args.page, table_number(key, args), args.include_totals, args.all_varchar)
+    num = table_number(key, args)
+    strict = args.validation == "strict"
+    missing = markers(args.missing_values)
+    if args.layout == "sections":
+        return section_table(selected(key, args), args.page, num, args.all_varchar, missing, args.accounting)
+    if args.layout == "pivot":
+        grid = selected(key, args)
+        doc = document(key)
+        boxes = next(g["_boxes"] for g in doc.rows["tables"] if (g["page"], g["table_no"]) == (args.page, num))
+        words = [w for w in doc.rows["words"] if w["page"] == args.page]
+        return pivot_table(
+            grid,
+            args.page,
+            num,
+            args.header_row,
+            args.row_headers,
+            totals=args.include_totals,
+            raw=args.all_varchar,
+            check=bool(args.sum_columns),
+            boxes=boxes,
+            words=words,
+            missing=missing,
+            accounting=args.accounting,
+            strict=strict,
+        )
     if args.normalize_units and args.all_varchar:
         raise ValueError("Choose either normalize_units or all_varchar")
-    return interpreted(
-        key,
-        args.page,
-        table_number(key, args),
-        args.stitch,
-        args.include_totals,
-        args.normalize_units,
-        args.all_varchar,
+    include = args.include_totals or bool(args.sum_columns)
+    table = (
+        report_table(key, args.page, num, include, args.all_varchar, missing, args.accounting)
+        if args.layout == "report"
+        else interpreted(
+            key, args.page, num, args.stitch, include, args.normalize_units, args.all_varchar, args.sum_columns
+        )
     )
+    if args.sum_columns:
+        return reconcile(table, args.sum_columns, strict=strict, totals=args.include_totals)
+    return table
 
 
-@lru_cache(maxsize=3)
-def report_table(key: bytes, page: int, num: int, totals: bool, raw: bool) -> pa.Table:
+def report_table(
+    key: bytes, page: int, num: int, totals: bool, raw: bool, missing: frozenset[str], accounting: bool
+) -> pa.Table:
     """Preserve coordinates while inferring types across the reconstructed columns."""
     grid = document(key).matrices.get((page, num))
     if not grid:
         raise ValueError("No matching grid. Check tables for available pages.")
-    names, records = report_rows(grid, totals)
+    if accounting:
+        grid = [
+            [row[0], *[v if (v or "").strip() in missing else clean(v, frozenset(), True) for v in row[1:]]]
+            for row in grid
+        ]
+    names, records = report_rows(grid, totals, missing)
     fields = [column(n, pa.int32(), "Physical source " + n[1:] + ".") for n in ("_page", "_table", "_row")]
     fields.append(column("_row_type", pa.string(), "Detail, subtotal or grand_total."))
     data: dict[str, list[Any]] = {
@@ -412,8 +501,9 @@ def report_table(key: bytes, page: int, num: int, totals: bool, raw: bool) -> pa
     return pa.Table.from_pydict(data, schema=pa.schema(fields))
 
 
-@lru_cache(maxsize=3)
-def interpreted(key: bytes, page: int, num: int, stitch: bool, totals: bool, normalize: bool, raw: bool) -> pa.Table:
+def interpreted(
+    key: bytes, page: int, num: int, stitch: bool, totals: bool, normalize: bool, raw: bool, sums: str = ""
+) -> pa.Table:
     """Keep physical coordinates even when the first row continues a previous grid."""
     doc = document(key)
     anchor = next((g for g in doc.rows["tables"] if (g["page"], g["table_no"]) == (page, num)), None)
@@ -423,6 +513,7 @@ def interpreted(key: bytes, page: int, num: int, stitch: bool, totals: bool, nor
         raise ValueError("Headerless continuation. Use stitch := true to normalize the full table.")
     members = [g for g in doc.rows["tables"] if g["root"] == anchor["root"]] if stitch else [anchor]
     keys = doc.grids[anchor["root"] if stitch else (page, num)]
+    additive = {name.strip().lower() for name in sums.split(",")}
     output: Rows = []
     for g in members:
         for r, (line, kind) in enumerate(zip(doc.matrices[g["page"], g["table_no"]], g["roles"], strict=True), 1):
@@ -446,6 +537,8 @@ def interpreted(key: bytes, page: int, num: int, stitch: bool, totals: bool, nor
             if len(profiles) > 1:
                 raise ValueError(f"Incompatible units or types across pages in {k}. Inspect columns and cells.")
             semantic, _unit, scale = next(iter(profiles))
+            if k in additive and semantic == "percentage":
+                raise ValueError(f"Cannot add percentages in {k}. Select only additive measures for sum_columns.")
             if normalize and semantic in ("currency", "number", "percentage"):
                 converted = [number(v, scale, semantic == "percentage") for v in values]
                 if any(v and v.strip() and n is None for v, n in zip(values, converted, strict=True)):
@@ -464,6 +557,10 @@ def interpreted(key: bytes, page: int, num: int, stitch: bool, totals: bool, nor
 
 _SQL = "SELECT product, units FROM pdf_catalog.main.read_table(2, 1) ORDER BY product"
 _DESC = (
+    "Sections return _section, _section_no and shared data columns. Pivot header_row is the last heading row. "
+    "Deeper groups use column_group_2 and so on. Indented records may carry _row_group. "
+    "Pivot returns one cell per row with _col, row dimensions, column_label, optional column_group and value. "
+    "Use sum_columns with include_totals for _total_status, _detail_count and exact _sum_ columns. "
     "Report layout combines stacked headings on labeled numeric rows and adds _row_type. "
     "Vision runs only during execution. Undetected tables expose _headers and _values lists. "
     "Read one grid by page and table number or label. Inspect tables.label and label_source first. "
@@ -529,7 +626,16 @@ class ReadTable(TableFunctionGenerator[ReadArgs, ReadCursor]):
 
 def emit_batch(key: bytes | None, args: ReadArgs, schema: pa.Schema, state: ReadCursor, out: OutputCollector) -> None:
     """Emit up to 1024 rows for either spelling of read_table."""
-    if args.stitch or args.normalize_units or args.method == "vision" or args.layout == "report":
+    if not key:
+        raise ValueError("Missing PDF attachment")
+    schema = data_schema(schema, args.include_links, pivot=args.layout == "pivot")
+
+    def emit(batch: pa.RecordBatch) -> None:
+        if args.include_links:
+            batch = link_batch(document(key), batch, inferred=args.strategy == "text", pivot=args.layout == "pivot")
+        out.emit(batch)
+
+    if args.stitch or args.normalize_units or args.method == "vision" or args.layout != "grid":
         if args.method == "vision":
             if state.offset > args.header_row:
                 out.finish()
@@ -543,7 +649,7 @@ def emit_batch(key: bytes | None, args: ReadArgs, schema: pa.Schema, state: Read
         if not len(part):
             out.finish()
             return
-        out.emit(part.to_batches()[0])
+        emit(part.to_batches()[0])
         state.offset += len(part)
         return
     grid = selected(key, args)
@@ -559,7 +665,7 @@ def emit_batch(key: bytes | None, args: ReadArgs, schema: pa.Schema, state: Read
     for i in range(len(grid[0])):
         kind = schema.field(i + 3).type
         values.append([convert(row[i], kind, args.all_varchar) for row in chunk])
-    out.emit(
+    emit(
         pa.RecordBatch.from_arrays(
             [pa.array(v, type=f.type) for f, v in zip(schema, values, strict=True)], schema=schema
         )
@@ -608,10 +714,29 @@ class SelectorArgs:
         Arg(
             "layout",
             default="grid",
-            choices=["grid", "report"],
-            doc="Report combines stacked headings, removes empty spacers and reads US digit grouping.",
+            choices=["grid", "report", "pivot", "sections"],
+            doc="Report joins headings. Pivot returns cells. Sections stack captioned blocks.",
         ),
     ] = "grid"
+    row_headers: Annotated[
+        int,
+        Arg("row_headers", default=1, ge=1, doc="Pivot row dimensions on the left, including the leaf label."),
+    ] = 1
+    missing_values: Annotated[
+        str, Arg("missing_values", default="", doc="Exact missing values separated by |, for example ..|N/A.")
+    ] = ""
+    accounting: Annotated[
+        bool,
+        Arg("accounting", default=False, doc="Parse grouped numbers, parentheses and Japanese triangle negatives."),
+    ] = False
+    sum_columns: Annotated[
+        str,
+        Arg(
+            "sum_columns",
+            default="",
+            doc="Check sums of comma-separated columns. For pivot use value to check both axes.",
+        ),
+    ] = ""
     stitch: Annotated[
         bool, Arg("stitch", default=False, doc="Combine detected continuations. Return detail rows with provenance.")
     ] = False
@@ -620,9 +745,10 @@ class SelectorArgs:
         Arg(
             "include_totals",
             default=False,
-            doc="With stitch or report layout, also return subtotal and grand total rows.",
+            doc="Return printed summary rows and any pivot summary columns alongside details.",
         ),
     ] = False
+    include_links: Annotated[bool, LINK_ARG] = False
     normalize_units: Annotated[
         bool, Arg("normalize_units", default=False, doc="Expand stated scales and convert percentages to ratios.")
     ] = False
@@ -653,13 +779,22 @@ class SelectorArgs:
             expected_rows=self.expected_rows,
             stitch=self.stitch,
             layout=self.layout,
+            row_headers=self.row_headers,
+            sum_columns=self.sum_columns,
+            missing_values=self.missing_values,
+            accounting=self.accounting,
             include_totals=self.include_totals,
             normalize_units=self.normalize_units,
+            include_links=self.include_links,
         )
 
 
 _BY_NAME = "SELECT product, units FROM pdf_catalog.main.read_table('Q2') ORDER BY product"
 _LOCATOR_DOC = (
+    "Sections return _section, _section_no and shared data columns. Pivot header_row is the last heading row. "
+    "Deeper groups use column_group_2 and so on. Indented records may carry _row_group. "
+    "Pivot returns one cell per row with _col, row dimensions, column_label, optional column_group and value. "
+    "Use sum_columns with include_totals for _total_status, _detail_count and exact _sum_ columns. "
     "Report layout combines stacked headings on labeled numeric rows and adds _row_type. "
     "Vision runs only during execution. Undetected tables expose _headers and _values lists. "
     "Read a single detected grid by a document-wide label or an XPath-style table locator. "

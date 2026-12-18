@@ -49,6 +49,9 @@ metadata
 page_1_table_1
 page_2_table_1
 pages
+record_fields
+record_issues
+record_types
 row_roles
 sections
 tables
@@ -76,6 +79,13 @@ SELECT page, table_no, locator FROM report.find_tables('sales') ORDER BY page;
 ----
 1	1	/document/page[1]/table[1]
 2	1	/document/page[2]/table[1]
+
+# The bundled example never reveals a local package path.
+query II
+SELECT count(t.viewer_url), count(f.viewer_url)
+FROM report.tables t JOIN report.find_tables('sales') f USING (page, table_no);
+----
+0	0
 
 query I
 SELECT count(*) FROM report.find_tables('missing');
@@ -362,6 +372,140 @@ statement error
 SELECT * FROM report.extract_data('Q2', page := 2, columns := {'units':'DATE'});
 ----
 <REGEX>:.*
+
+# Links are opt-in on dynamic scans. The packaged report has no public or client-local URL.
+query III
+SELECT count(*), count(_row_url), count(_table_url)
+FROM report.read_table('Q2', include_links := true);
+----
+3	0	0
+
+query III
+SELECT sum(units), count(_row_url), count(_table_url)
+FROM report.read_table(1, 1, include_links := true);
+----
+25	0	0
+
+query III
+SELECT sum(units), count(_row_url), count(_table_url)
+FROM report.extract_data('Q2', page := 2, columns := {'units':'INTEGER'}, include_links := true);
+----
+32	0	0
+
+query IIII
+SELECT (SELECT count(viewer_url) FROM report.cells),
+       (SELECT count(viewer_url) FROM report.search('Returns')),
+       (SELECT count(viewer_url) FROM report.extract_fields('Report type')),
+       (SELECT count(viewer_url) FROM report.select_elements('//paragraph'));
+----
+0	0	0	0
+
+# Unpivoting preserves the source cell coordinates for both selectors.
+query TTIII
+SELECT product, column_label, _row, _col, value::INTEGER
+FROM report.read_table('Q1', layout := 'pivot', expected_rows := 6)
+WHERE _col = 2 ORDER BY _row;
+----
+Apples	Units	2	2	12
+Pears	Units	3	2	8
+Plums	Units	4	2	5
+
+query III
+SELECT count(*), count(_cell_url), count(_row_url)
+FROM report.read_table(2, 1, layout := 'pivot', include_links := true);
+----
+6	0	0
+
+statement error
+SELECT * FROM report.read_table(1, 1, layout := 'report', sum_columns := 'units') LIMIT 1;
+----
+<REGEX>:.*No totals found.*
+
+query TIII
+SELECT suggested_layout, suggested_header_row, suggested_row_headers, section_count
+FROM report.find_tables('Q1');
+----
+grid	1	1	0
+
+query III
+SELECT count(*), count(value), count(DISTINCT _row)
+FROM report.read_table('Q1', layout := 'pivot', missing_values := '12|5.25');
+----
+6	4	3
+
+query II
+SELECT count(units), sum(units) FROM report.read_table(1, 1, missing_values := '12', accounting := true);
+----
+2	13
+
+statement error
+SELECT * FROM report.read_table('Q1', layout := 'sections');
+----
+<REGEX>:.*Sections require.*
+
+# Empty discovery remains queryable without a detected type.
+query T
+SHOW TABLES FROM report.records;
+----
+
+query I
+SELECT count(*) FROM report.record_types;
+----
+0
+
+query I
+SELECT count(*) FROM report.records.read_records(starts_with := 'Report type');
+----
+2
+
+# Labeled records use the same typed extraction on all three transports.
+query IT
+SELECT _page, report_type FROM report.read_records(
+  starts_with := 'Report type', columns := {'Report type':'VARCHAR'},
+  validation := 'strict', expected_rows := 2) ORDER BY _page;
+----
+1	Fictional sales example
+2	Fictional sales example
+
+query III
+SELECT count(*), count(DISTINCT _record_id), count(_record_url)
+FROM report.read_records(starts_with := 'report_type');
+----
+2	2	0
+
+query TII
+SELECT field_name, page, line_no FROM report.read_records(
+  starts_with := 'Report type', output := 'fields', page := 2);
+----
+report_type	2	8
+
+query II
+SELECT (SELECT count(*) FROM report.record_fields), (SELECT count(*) FROM report.record_issues);
+----
+0	0
+
+query IT
+SELECT _page, _validation FROM report.read_records(starts_with := 'Report type',
+  columns := {'Report type':'DATE'}) ORDER BY _page;
+----
+1	review
+2	review
+
+statement error
+SELECT * FROM report.read_records(starts_with := 'Report type', expected_rows := 1) LIMIT 1;
+----
+<REGEX>:.*Expected 1 data rows.*
+
+statement error
+SELECT * FROM report.read_records(starts_with := 'Report type',
+  columns := {'Report type':'INTEGER'}, validation := 'strict');
+----
+<REGEX>:.*Strict record validation failed.*
+
+statement error
+SELECT * FROM report.read_records(kind := 'invoice');
+----
+<REGEX>:.*No record types detected.*starts_with.*
 
 statement ok
 DETACH report;

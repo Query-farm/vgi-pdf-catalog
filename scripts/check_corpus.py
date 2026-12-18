@@ -109,6 +109,19 @@ def check_pdf(db: duckdb.DuckDBPyConnection, path: Path, archive: ZipFile) -> di
                 return ["".join((s or "").split()) for s in row]
 
             assert [clean(r[0]) for r in cells] == [clean(r) for r in reference]
+        # Check field boundaries without storing or printing any of the form contents.
+        if name in {"150109DSP-Milw-505-90D.pdf", "issue-13-151201DSP-Fond-581-90D.pdf"}:
+            assert db.execute("""SELECT count(*), count(agency),count(case_tracking_number),
+                                  countif(contains(case_tracking_number, 'Agency:'))
+                                  FROM pdf.records.case_file""").fetchone() == (1, 1, 1, 0)
+            assert db.execute("""SELECT count(*) FROM pdf.record_fields a JOIN pdf.record_fields b
+                                  USING (_record_id,page,line_no)
+                                  WHERE a.field_name='case_tracking_number' AND b.field_name='agency'
+                                  AND a.x1 < b.x0""").fetchone() == (1,)
+        if name == "sydney_disclosure_contract.pdf":
+            assert db.execute("""SELECT count(*),count(address),count(effective_date)
+                                  FROM pdf.read_records(starts_with:='Name',ends_with:='Duration',
+                                  expected_rows:=1,validation:='strict')""").fetchone() == (1, 1, 1)
         if name == "federal-register-2020-17221.pdf":
             assert (pages, links) == (15, 35)
         if name == "issue-336-example.pdf":

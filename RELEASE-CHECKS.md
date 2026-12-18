@@ -1,3 +1,50 @@
+# PDF catalog 0.2.0 release checks
+
+This release targets trusted local DuckDB sessions. Qualify each document layout before unattended import. The HTTP and launch transports serve the packaged demonstration. See the [operating guide](OPERATIONS.md) for deployment and rejected records.
+
+## Inspect the shipped examples
+
+Unzip `records.zip` into a fresh folder, change to that folder and run `duckdb -bail :memory: < records.sql`. The [source walkthrough](examples/records.sql) uses the checkout's worker. The ZIP uses the included wheel with uvx. The first run downloads tools and dependencies. All example data stays local.
+
+For the shipment regression, two shipments each contain one package. The second heading changes from “Shipment ID” to “Shipment number”. When the reader expects the first spelling it must stop using the first parent's ID. The [installed-wheel test](scripts/check_records.py) checks for a NULL parent and a review status on the second package. Strict validation must reject the read even with `LIMIT 1`.
+
+## Record benchmark
+
+The [primary manifest](benchmarks/record-cases.json) specifies the original downloads, checksums, pages, printed labels and manually transcribed values. It covers invoices, forms, a contract disclosure, a public service directory and sample statements. The [additional cases](benchmarks/record-layouts.json) use eight more pages of the same directory, including phone numbers split over two lines.
+
+| Native result | Primary cases | Additional directory pages |
+| --- | ---: | ---: |
+| Cases | 14 | 8 |
+| Expected records recovered exactly | 16 of 16 | 9 of 9 |
+| Requested values matching the annotation | 41 of 41 | 15 of 15 |
+| Missing or extra records | 0 | 0 |
+| Cases accepted by strict validation | 12 of 14 | 8 of 8 |
+| Incorrect records accepted without a warning | 0 | 0 |
+
+The [scorer](scripts/benchmark_records.py) uses explicit labels and the annotated page. It pairs records by their first requested field, once per occurrence. Comparisons ignore whitespace and retain punctuation, case, currency signs and leading zeros. An incorrect identifier can count as both a missed record and an extra record. This tests selected projections, not discovery recall on an entire document. We used these cases during development. They cannot predict accuracy on unseen layouts.
+
+The Flipkart and Heritage examples matched the projected values but failed strict validation of their enclosing blocks. These cases still require review. Inspect [per-case scores](benchmarks/records-native.json) and the [additional scores](benchmarks/records-extra.json). To reproduce on a CI runner with Poppler installed, run `make benchmark-records`. A changed source checksum or changed per-case result fails the check. Verify changes against the original PDFs before replacing a baseline.
+
+### Optional vision
+
+An earlier exploratory run of the same primary cases with local Qwen3-VL 4B Instruct yielded 13 of 16 exact records and 33 of 41 matched fields. One page produced an invalid box and was rejected. Both statement identifiers failed to match the annotations. No incorrect record passed strict validation in that run. The parser changed during development and this run does not certify a release artifact. The release checks use isolated HTTP fixtures for Chat Completions and Messages. No live model, vendor account or API key is required. Review each provider's results before enabling it on a new document family.
+
+### Scale
+
+The local [stress test](scripts/stress_records.py) read 4,500 distinct employees and 13,500 distinct observations on 300 generated pages. A 301-page input was rejected. Sampled worker memory peaked at 181.1 MiB on that workload. Timing from this run is unsuitable as a performance baseline because other workloads were active. Page count alone does not bound memory use. Complex graphics and dense text can increase cost.
+
+## Release procedure
+
+1. Run `make check` for static checks, Python tests, SQLLogicTest over stdio, launch and HTTP, and VGI metadata checks.
+2. Run `make release-local` for the source archive, wheel, runtime constraints, both extracted SQL demos and SHA-256 checksums. The isolated worker checks use DuckDB 2.0.1, local OCR, transaction rollback and provider fixtures.
+3. The release workflow requires CI and runs `make -j1 test-pdf-corpus benchmark-icdar test-layouts benchmark-records stress-records` before packaging. Publication requires these checks to pass.
+4. Only a version tag triggers GitHub Release creation and upload. The workflow checks the tag, signs the artifacts and attests the wheel. A local build has checksums but no release signatures.
+
+Local verification used Apple Silicon, Python 3.14, vgi-python 0.55.0 and vgi-rpc 0.57.0. The [verification manifest](vgi-worker.json) contains executable SQL assertions. A previous run of the 67-document ICDAR benchmark reported no per-file regressions. The release workflow checks the larger mixed PDF suite before distribution.
+
+---
+
+
 # PDF catalog 0.1.0 release checks
 
 These checks cover the local stdio connector on Apple Silicon, Python 3.14, stock DuckDB 2.0.1, the Query Farm VGI extension `a94777f6cb`, `vgi-python` 0.55.0, `vgi-rpc` 0.57.0 and Tesseract 5.5.5. The Python project started from [vgi-starter-python 1.4.1](https://github.com/Query-farm/vgi-starter-python/tree/bfb4cba1ab63f1846b728035e2dfc829ba705e46).

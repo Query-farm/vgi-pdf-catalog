@@ -20,6 +20,7 @@ from vgi.table_function import (
     init_single_worker,
 )
 
+from .citations import VIEWER_DOC
 from .datasets import Rows
 from .document import document
 from .features import Offset
@@ -258,6 +259,7 @@ _COLUMNS = [
     ("text_source", "VARCHAR", "Origin of the page text."),
     ("ocr_confidence", "DOUBLE", "Mean Tesseract score of the cited line. This does not score the model."),
     *((n, "DOUBLE", edge + " edge of the supporting text in PDF points.") for n, edge in BOX_EDGES.items()),
+    ("viewer_url", "VARCHAR", VIEWER_DOC),
 ]
 _TYPES: dict[str, pa.DataType] = {"VARCHAR": pa.string(), "INTEGER": pa.int32(), "DOUBLE": pa.float64()}
 _QUERY = "SELECT name, value FROM pdf_catalog.main.extract_fields('Report type', page := 1) ORDER BY name"
@@ -310,5 +312,9 @@ class ExtractFields(TableFunctionGenerator[ExtractArgs, Offset]):
             raise ValueError("Missing PDF attachment")
         rows = extract(params.attach_opaque_data, params.args.fields, params.args.page, params.args.method)
         check_fields(rows, params.args.validation, params.args.require_evidence)
-        out.emit(pa.RecordBatch.from_pylist(rows, schema=params.output_schema))
+        out.emit(
+            pa.RecordBatch.from_pylist(
+                document(params.attach_opaque_data).citations.batch(rows), schema=params.output_schema
+            )
+        )
         state.offset = len(rows)

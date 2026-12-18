@@ -81,7 +81,13 @@ def test_bad_config_and_missing_ocr(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.mark.skipif(not which("tesseract"), reason="Install Tesseract with English language data for real OCR")
 def test_real_scanned_invoice() -> None:
-    doc = parse(SCAN.read_bytes(), Options(ocr="auto"))
+    doc = parse(SCAN.read_bytes(), Options(ocr="auto"), file_url=SCAN.as_uri())
+    page_link = SCAN.as_uri() + "#page=1"
+    assert doc.citations.cell(1, 1, 2, 1) == page_link
+    row_url, table_url = doc.citations.row_links(1, 1, 2)
+    assert row_url == page_link
+    assert table_url and table_url.startswith(page_link + "&viewrect=")
+    assert all("search=" not in item["viewer_url"] for item in doc.citations.batch(doc.rows["fields"]))
     page = doc.rows["pages"][0]
     assert page["text_source"] == "ocr" and page["has_text"] and not page["has_embedded_text"]
     assert 0 < page["ocr_confidence"] <= 100

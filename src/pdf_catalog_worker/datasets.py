@@ -7,6 +7,18 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
+import pyarrow as pa
+
+
+def arrow_type(sql_type: str) -> pa.DataType:
+    """Map the inferred SQL types to the exact Arrow types used for transport."""
+    if sql_type.startswith("DECIMAL("):
+        precision, scale = sql_type[8:-1].split(",")
+        return pa.decimal128(int(precision), int(scale))
+    scalar_types: dict[str, pa.DataType] = {"BIGINT": pa.int64(), "DATE": pa.date32(), "VARCHAR": pa.string()}
+    return scalar_types[sql_type]
+
+
 type Rows = list[dict[str, Any]]
 type GridKey = tuple[int, int]
 type Layout = list[tuple[str, str]]

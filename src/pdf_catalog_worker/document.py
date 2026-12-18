@@ -9,10 +9,11 @@ import math
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from pathlib import Path
 from statistics import mean
 from typing import Any
+from urllib.parse import urlsplit
 
 import pdfplumber
 from pdfminer.pdfdocument import PDFPasswordIncorrect
@@ -20,6 +21,7 @@ from pdfplumber.page import Page
 from pdfplumber.table import TableFinder
 
 from .analysis import analyze
+from .citations import Box, Citations, region
 from .datasets import GridKey, Layout, combine
 from .labels import label_grids
 from .ocr import scan
@@ -49,6 +51,12 @@ class Document:
     matrices: dict[GridKey, Grid]
     agent: str = "off"
     vision: str = "off"
+    source_url: str | None = None
+
+    @cached_property
+    def citations(self) -> Citations:
+        """Build link indexes only when a result requests them."""
+        return Citations(self)
 
 
 def extracted_name(page: int, table_no: int) -> str:
@@ -119,9 +127,21 @@ class Options:
     ocr_language: str = "eng"
     agent: str = "off"
     vision: str = "off"
+    source_url: str = ""
 
     def __post_init__(self) -> None:
         """Reject unsupported modes and non-language command arguments."""
+        if self.source_url:
+            url = urlsplit(self.source_url)
+            if (
+                len(self.source_url) > 4096
+                or url.scheme != "https"
+                or not url.hostname
+                or url.username is not None
+                or url.port == 0
+                or re.search(r"[\s\x00-\x1f\x7f\\?#]", self.source_url)
+            ):
+                raise ValueError("SOURCE_URL must be a public HTTPS URL without credentials, query or fragment")
         if self.ocr not in ("auto", "force", "off"):
             raise ValueError("OCR must be off, auto or force")
         if self.vision not in ("off", "ollama", "openai", "anthropic"):
@@ -147,7 +167,7 @@ class BoundedFinder(TableFinder):
         return edges
 
 
-def ruled_grids(sheet: Page) -> Iterator[tuple[tuple[float, float, float, float], Grid]]:
+def ruled_grids(sheet: Page) -> Iterator[tuple[Box, Grid, list[list[Box | None]] | None]]:
     """Limit sparse grid dimensions before allocating the dense matrix."""
     for table in BoundedFinder(sheet).tables:
         width = len({cell[0] for cell in table.cells})
@@ -156,10 +176,10 @@ def ruled_grids(sheet: Page) -> Iterator[tuple[tuple[float, float, float, float]
             raise ValueError("Extracted table exceeds 256 columns")
         if width * height > MAX_ITEMS:
             raise ValueError("Too many extracted words and cells")
-        yield table.bbox, table.extract()
+        yield table.bbox, table.extract(), [row.cells for row in table.rows]
 
 
-def parse(data: bytes, options: Options = DEFAULT_OPTIONS) -> Document:
+def parse(data: bytes, options: Options = DEFAULT_OPTIONS, *, file_url: str | None = None) -> Document:
     """Extract text, word boxes and ruled tables in one pass, using one-based coordinates."""
     rows: dict[str, list[dict[str, Any]]] = {
         k: []
@@ -183,6 +203,7 @@ def parse(data: bytes, options: Options = DEFAULT_OPTIONS) -> Document:
             "row_roles",
         )
     }
+    source_url = options.source_url or file_url
     grids: dict[GridKey, list[str]] = {}
     matrices: dict[GridKey, Grid] = {}
     if len(data) > MAX_BYTES:
@@ -239,6 +260,7 @@ def parse(data: bytes, options: Options = DEFAULT_OPTIONS) -> Document:
                     {
                         "page": page,
                         "text": text,
+                        "_cropbox": sheet.cropbox,
                         "width": float(sheet.width),
                         "height": float(sheet.height),
                         "rotation": sheet.rotation or 0,
@@ -290,8 +312,8 @@ def parse(data: bytes, options: Options = DEFAULT_OPTIONS) -> Document:
                         }
                     )
                 num = 0
-                detected = recognized.grids if recognized else ruled_grids(sheet)
-                for bounds, grid in detected:
+                detected = ((b, g, None) for b, g in recognized.grids) if recognized else ruled_grids(sheet)
+                for bounds, grid, boxes in detected:
                     # Borders around callouts and empty form boxes can look like ruled tables.
                     if not any((value or "").strip() for line in grid for value in line):
                         continue
@@ -312,6 +334,10 @@ def parse(data: bytes, options: Options = DEFAULT_OPTIONS) -> Document:
                             "page": page,
                             "table_no": num,
                             "table_name": f"page_{page}_table_{num}",
+                            "_boxes": boxes,
+                            "viewer_url": f"{source_url}#page={page}{region(bounds, sheet.cropbox)}"
+                            if source_url
+                            else None,
                             "grid_source": "ocr" if recognized else "pdf",
                             "extracted_name": extracted_name(page, num),
                             "locator": f"/document/page[{page}]/table[{num}]",
@@ -351,6 +377,13 @@ def parse(data: bytes, options: Options = DEFAULT_OPTIONS) -> Document:
     datasets = combine(rows, grids, {key: grid[0] for key, grid in matrices.items()})
     organize(rows)
     analyze(rows, matrices)
+    from .pivot import recommend
+
+    by_page: dict[int, list[dict[str, Any]]] = {}
+    for word_row in rows["words"]:
+        by_page.setdefault(word_row["page"], []).append(word_row)
+    for g in rows["tables"]:
+        g.update(recommend(matrices[g["page"], g["table_no"]], g["_boxes"], by_page.get(g["page"], [])))
     metadata = {row["property"]: row["value"] for row in rows["metadata"]}
     rows["document"].append(
         {
@@ -366,7 +399,7 @@ def parse(data: bytes, options: Options = DEFAULT_OPTIONS) -> Document:
             "sha256": hashlib.sha256(data).hexdigest(),
         }
     )
-    return Document(rows, grids, datasets, matrices, options.agent, options.vision)
+    return Document(rows, grids, datasets, matrices, options.agent, options.vision, source_url)
 
 
 def _read(path: Path) -> bytes:
@@ -390,6 +423,7 @@ def snapshot(path: Path, options: Options = DEFAULT_OPTIONS) -> bytes:
             options.ocr_language,
             options.agent,
             options.vision,
+            options.source_url,
         ]
     ).encode()
 
@@ -406,4 +440,8 @@ def original(key: bytes) -> bytes:
 @lru_cache(maxsize=3)
 def document(key: bytes) -> Document:
     """Reuse extraction across joins and queries. Never mix versions after cache eviction."""
-    return parse(original(key), Options(*json.loads(key)[2:]))
+    filename, _, *args = json.loads(key)
+    path = Path(filename)
+    # Never disclose the server's package directory through the built-in example.
+    file_url = None if path == SAMPLE.resolve() else path.as_uri()
+    return parse(original(key), Options(*args), file_url=file_url)
