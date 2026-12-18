@@ -113,7 +113,7 @@ SELECT count(*) FROM pdf_extractor.main.fetch_items('{PDF_CATALOG_MOCK_API_AUTH}
 401
 
 statement ok
-CREATE SECRET pdf_extractor_api_test (TYPE pdf_extractor_api, TOKEN 'test-token');
+CREATE SECRET pdf_catalog_api_test (TYPE pdf_catalog_api, TOKEN 'test-token');
 
 query I
 SELECT count(*) FROM pdf_extractor.main.fetch_items('{PDF_CATALOG_MOCK_API_AUTH}', page_size := 25);
@@ -128,7 +128,7 @@ SELECT count(*) FROM pdf_extractor.main.fetch_items('{PDF_CATALOG_MOCK_API_AUTH}
 25
 
 statement ok
-DROP SECRET pdf_extractor_api_test;
+DROP SECRET pdf_catalog_api_test;
 
 # base_url must be http(s).
 statement error
