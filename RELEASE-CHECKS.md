@@ -1,4 +1,4 @@
-# PDF catalog 0.2.1 release checks
+# PDF catalog 0.2.2 release checks
 
 This release targets trusted local DuckDB sessions. Qualify each document layout before unattended import. The HTTP and launch transports serve the packaged demonstration. See the [operating guide](OPERATIONS.md) for deployment and rejected records.
 

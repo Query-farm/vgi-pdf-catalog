@@ -65,6 +65,12 @@ jobs:
         run: make -j1 benchmark-records
       - name: Check public PDF fixtures, layouts and resource limits
         run: make -j1 test-pdf-corpus benchmark-icdar test-layouts stress-records
+      - name: Restore public flight reports (check_flights.py verifies both SHA-256 digests)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.1.0 -p flight-cancellations.zip -D "$RUNNER_TEMP"
+          unzip "$RUNNER_TEMP/flight-cancellations.zip" january.pdf december.pdf -d .tools/flights
       - name: Assemble and verify the release archives
         run: make -j1 release-local
       - uses: sigstore/cosign-installer@v3

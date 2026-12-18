@@ -48,7 +48,7 @@ def exercise(pages, folder):
 
     thread = Thread(target=sample, daemon=True)
     with duckdb.connect() as db:
-        db.execute("LOAD vgi")
+        db.execute("CREATE EXTENSION REPOSITORY IF NOT EXISTS query.farm; INSTALL AND LOAD vgi FROM query.farm")
         thread.start()
         try:
             start = time.perf_counter()
@@ -91,8 +91,8 @@ def exercise(pages, folder):
 
 def main():
     """Use a fresh connection per size. Validate duplicate-free scans and an oversized input."""
-    with TemporaryDirectory() as tmp, duckdb.connect() as db:
-        db.execute("CREATE EXTENSION REPOSITORY IF NOT EXISTS query.farm; INSTALL AND LOAD vgi FROM query.farm")
+    Path(".tools").mkdir(exist_ok=True)
+    with TemporaryDirectory() as tmp:
         results = []
         for pages in (10, 100, 300, 301):
             result = exercise(pages, Path(tmp))

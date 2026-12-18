@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+- Initialize VGI from the Query.Farm repository on each isolated stress-test connection. Reuse the checksum-verified flight PDFs from the previous public release during packaging.
+
 ## 0.2.1
 
 - Allow the release workflow to reuse a successful native record benchmark on the same commit when a PDF host refuses downloads from GitHub runners. The 0.2.0 tag did not publish because a fixture request returned HTTP 403.

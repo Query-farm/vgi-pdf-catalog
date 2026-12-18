@@ -53,16 +53,16 @@ make -j1 test-wheel
 make -j1 release-local
 ```
 
-`make test-wheel` installs the wheel into an isolated environment and checks stock DuckDB, OCR, rollback and both provider protocols using local fixtures. `make release-local` stages the wheel, source distribution, runtime constraints, two runnable ZIP files and SHA-256 checksums under `dist/v0.2.1/`. It executes both extracted walkthroughs and does not publish. These checks require no model server or API credentials.
+`make test-wheel` installs the wheel into an isolated environment and checks stock DuckDB, OCR, rollback and both provider protocols using local fixtures. `make release-local` stages the wheel, source distribution, runtime constraints, two runnable ZIP files and SHA-256 checksums under `dist/v0.2.2/`. It executes both extracted walkthroughs and does not publish. These checks require no model server or API credentials.
 
 The release workflow also runs the public PDF corpus, ICDAR, layout tests, native record benchmarks and stress checks serially before packaging. Run these on a CI runner. The public suites require downloads, and the record benchmark needs Poppler's `pdfseparate`. The optional live vision benchmark is outside these checks. See [release checks](RELEASE-CHECKS.md) for scope and limitations.
 
 For deployment install the verified wheel with the constraints included alongside it. Keep the previous environment intact so jobs can switch back by changing the worker path.
 
 ```sh
-(cd dist/v0.2.1 && shasum -a 256 --check SHA256SUMS)
+(cd dist/v0.2.2 && shasum -a 256 --check SHA256SUMS)
 uv venv --python 3.14 .runtime
-uv pip install --python .runtime/bin/python -c dist/v0.2.1/runtime-constraints.txt dist/v0.2.1/vgi_pdf_catalog_worker-0.2.1-py3-none-any.whl
+uv pip install --python .runtime/bin/python -c dist/v0.2.2/runtime-constraints.txt dist/v0.2.2/vgi_pdf_catalog_worker-0.2.2-py3-none-any.whl
 uv pip check --python .runtime/bin/python
 PDF_TEST_WORKER="$PWD/.runtime/bin/vgi-pdf-catalog-worker" uv run --with duckdb==2.0.1 python scripts/check_invoice.py
 ```

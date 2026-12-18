@@ -5,7 +5,7 @@ INSTALL AND LOAD vgi FROM query.farm;
 
 ATTACH 'january.pdf' AS flight_report (
   TYPE vgi,
-  LOCATION 'uvx --python 3.14 --from https://github.com/Query-farm/vgi-pdf-catalog/releases/download/v0.2.1/vgi_pdf_catalog_worker-0.2.1-py3-none-any.whl vgi-pdf-catalog-worker'
+  LOCATION 'uvx --python 3.14 --from https://github.com/Query-farm/vgi-pdf-catalog/releases/download/v0.2.2/vgi_pdf_catalog_worker-0.2.2-py3-none-any.whl vgi-pdf-catalog-worker'
 );
 
 -- To browse every grid interactively, run SHOW TABLES FROM flight_report.extracted;
@@ -51,7 +51,7 @@ ORDER BY col_no;
 -- The same table was on a different page the previous month.
 ATTACH 'december.pdf' AS prior_report (
   TYPE vgi,
-  LOCATION 'uvx --python 3.14 --from https://github.com/Query-farm/vgi-pdf-catalog/releases/download/v0.2.1/vgi_pdf_catalog_worker-0.2.1-py3-none-any.whl vgi-pdf-catalog-worker'
+  LOCATION 'uvx --python 3.14 --from https://github.com/Query-farm/vgi-pdf-catalog/releases/download/v0.2.2/vgi_pdf_catalog_worker-0.2.2-py3-none-any.whl vgi-pdf-catalog-worker'
 );
 
 CREATE TEMP TABLE dec_flights AS

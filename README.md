@@ -5,7 +5,7 @@ In January 2025, Southwest cancelled 3,016 flights. PSA cancelled 1,899. Which a
 ## Try two real reports
 
 1. Install [DuckDB CLI 2.0.1](https://duckdb.org/install/) and [uv](https://docs.astral.sh/uv/getting-started/installation/).
-2. [Download the flight cancellations demo](https://github.com/Query-farm/vgi-pdf-catalog/releases/download/v0.2.1/flight-cancellations.zip) and unzip it. Open a terminal in the folder containing both PDFs.
+2. [Download the flight cancellations demo](https://github.com/Query-farm/vgi-pdf-catalog/releases/download/v0.2.2/flight-cancellations.zip) and unzip it. Open a terminal in the folder containing both PDFs.
 3. Run `duckdb -bail :memory: < flights.sql` or start `duckdb` and paste the following statements.
 
 ```sql
@@ -14,7 +14,7 @@ INSTALL AND LOAD vgi FROM query.farm;
 
 ATTACH 'january.pdf' AS flight_report (
   TYPE vgi,
-  LOCATION 'uvx --python 3.14 --from ./vgi_pdf_catalog_worker-0.2.1-py3-none-any.whl vgi-pdf-catalog-worker'
+  LOCATION 'uvx --python 3.14 --from ./vgi_pdf_catalog_worker-0.2.2-py3-none-any.whl vgi-pdf-catalog-worker'
 );
 
 SELECT page, label FROM flight_report.find_tables('flight cancellations');
@@ -65,7 +65,7 @@ To read your own PDF, replace the filename. Use absolute paths for the PDF and e
 
 ## Query repeated records
 
-Record extraction requires version 0.2.1 or later. The [records demo](https://github.com/Query-farm/vgi-pdf-catalog/releases/download/v0.2.1/records.zip) includes the worker wheel, three fictional PDFs and a SQL walkthrough. Extract the folder and run `duckdb -bail :memory: < records.sql` there. The SQL below uses the [source build](#build-from-source).
+Record extraction requires version 0.2.2 or later. The [records demo](https://github.com/Query-farm/vgi-pdf-catalog/releases/download/v0.2.2/records.zip) includes the worker wheel, three fictional PDFs and a SQL walkthrough. Extract the folder and run `duckdb -bail :memory: < records.sql` there. The SQL below uses the [source build](#build-from-source).
 
 A personnel directory can print one employee after another, each with four labeled lines. A page break can even split a person’s name from their salary. Open the [fictional directory](examples/directory.pdf) and find employee 00103. The name is on page one and the salary is on page two. To count employees by department we need one row per employee.
 
@@ -193,7 +193,7 @@ Vision supports up to 100 records and 1,024 fields on one page. It has no custom
 
 Open the [sample shipping report](examples/pivot.pdf). North shipped 78 cases. How many shipped in the first half of **2025**? The year appears once above both quarter columns. North appears once beside both products. Summing every number on the page would also count the same shipments in the margins.
 
-After `make build`, run the [complete example](examples/pivot.sql) from the project directory, or use the following SQL in the DuckDB session above. These options require version 0.2.1 or later.
+After `make build`, run the [complete example](examples/pivot.sql) from the project directory, or use the following SQL in the DuckDB session above. These options require version 0.2.2 or later.
 
 ```sql
 ATTACH 'examples/pivot.pdf' AS shipments (
