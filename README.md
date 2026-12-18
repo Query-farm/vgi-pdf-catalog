@@ -45,8 +45,9 @@ Use `include_totals := true` to retain summary rows and inspect `_row_type`. Lea
 
 Use `github-auto://Query-farm/vgi-pdf-extractor` for new queries. Existing `vgi-pdf-catalog` URLs and the `pdf_catalog` demo name still work. For a pinned release before v0.2.4, keep the original URL. File attachments and table names are unchanged.
 
-## Build from source
+If you already have a source checkout, keep using it. Update the Git remote with `git remote set-url origin https://github.com/Query-farm/vgi-pdf-extractor.git` if you use HTTPS. Existing environment variables and caches keep their original names. If an in-place upgrade removes the old launcher or `vgi-pdf-cache`, run `uv sync --locked --reinstall-package vgi-pdf-extractor-worker` in the checkout to restore both commands. This step applies only to source installations.
 
+## Build from source
 
 Use Python 3.14, [uv](https://docs.astral.sh/uv/) and the [DuckDB CLI](https://duckdb.org/install/) 2.0.1. In the project directory, run the [complete SQL example](examples/sales.sql) with the bundled fictional report.
 
