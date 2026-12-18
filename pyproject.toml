@@ -1,6 +1,6 @@
 [project]
 name = "vgi-pdf-catalog-worker"
-version = "0.2.2"
+version = "0.2.3"
 description = "Browse a PDF in DuckDB as a read-only catalog with pages, words and extracted tables."
 readme = "README.md"
 license = "0BSD"
@@ -44,6 +44,9 @@ dev = [
     "ruff>=0.14",
     "pyarrow-stubs>=20.0",
     "types-reportlab>=5.1.0.20261204",
+]
+freeze = [
+    "pyinstaller==6.22.3",
 ]
 
 [build-system]
