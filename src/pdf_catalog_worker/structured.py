@@ -206,7 +206,7 @@ def typed_rows(key: bytes, args: DataArgs, *, offset: int = 0) -> list[dict[str,
 
 
 _QUERY = (
-    "SELECT product, units FROM pdf_catalog.main.extract_data('Q2', page := 2, "
+    "SELECT product, units FROM pdf_extractor.main.extract_data('Q2', page := 2, "
     "columns := {'product':'VARCHAR','units':'INTEGER'}) ORDER BY product"
 )
 _DESC = (

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.4
+
+- PDF Catalog is now **PDF Extractor**. Use `LOCATION 'github-auto://Query-farm/vgi-pdf-extractor'` to query local PDF tables, repeated records and document structure.
+- Existing `vgi-pdf-catalog` URLs, the `pdf_catalog` demo name and the original Python command still work. Keep the old repository name when pinning earlier versions.
+
 ## 0.2.3
 
 - Attach local PDFs with `LOCATION 'github-auto://Query-farm/vgi-pdf-catalog'`. VGI downloads and caches a worker with Python and its dependencies included. Supports macOS ARM64, Linux x64 and ARM64, and Windows x64.

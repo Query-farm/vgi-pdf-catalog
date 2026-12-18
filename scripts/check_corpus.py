@@ -63,7 +63,7 @@ def check_pdf(db: duckdb.DuckDBPyConnection, path: Path, archive: ZipFile) -> di
     name = path.name
     try:
         db.execute(f"""ATTACH '{str(path).replace("'", "''")}' AS pdf
-                   (TYPE vgi, LOCATION '.venv/bin/vgi-pdf-catalog-worker')""")
+                   (TYPE vgi, LOCATION '.venv/bin/vgi-pdf-extractor-worker')""")
     except duckdb.Error as error:
         if name in REJECT and REJECT[name] in str(error):
             return {"rejected": REJECT[name]}
@@ -164,7 +164,7 @@ def pubtables(db: duckdb.DuckDBPyConnection) -> dict:
                     record(table["pdf_page_index"] + 1, [row[i] for i in sorted(row)], cells, rows)
             results[pmc] = compare(db, path, cells, rows, len(tables))
             # Separately measure extraction given known table boundaries. This is not automatic detection.
-            db.execute(f"ATTACH '{path}' AS article (TYPE vgi, LOCATION '.venv/bin/vgi-pdf-catalog-worker')")
+            db.execute(f"ATTACH '{path}' AS article (TYPE vgi, LOCATION '.venv/bin/vgi-pdf-extractor-worker')")
             region_matches = region_cells = region_rows = 0
             try:
                 for table in tables:

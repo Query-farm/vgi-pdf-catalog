@@ -137,27 +137,27 @@ FINANCE = {
 EXAMPLES = {
     "sections": (
         "List detected section headings with page ranges.",
-        "SELECT title,start_page,end_page FROM pdf_catalog.main.sections ORDER BY section_id",
+        "SELECT title,start_page,end_page FROM pdf_extractor.main.sections ORDER BY section_id",
     ),
     "elements": (
         "Read headings and their source pages in document order.",
-        "SELECT page,label FROM pdf_catalog.main.elements WHERE element_type='heading' ORDER BY element_id",
+        "SELECT page,label FROM pdf_extractor.main.elements WHERE element_type='heading' ORDER BY element_id",
     ),
     "fields": (
         "Inspect named fields before casting values.",
-        "SELECT page,name,value FROM pdf_catalog.main.fields ORDER BY page,name",
+        "SELECT page,name,value FROM pdf_extractor.main.fields ORDER BY page,name",
     ),
     "footnotes": (
         "Check notes attached to source grids.",
-        "SELECT page,table_no,text FROM pdf_catalog.main.footnotes ORDER BY element_id",
+        "SELECT page,table_no,text FROM pdf_extractor.main.footnotes ORDER BY element_id",
     ),
     "row_roles": (
         "Check the number of detail rows before summing a measure.",
-        "SELECT count(*) FROM pdf_catalog.main.row_roles WHERE row_type='detail'",
+        "SELECT count(*) FROM pdf_extractor.main.row_roles WHERE row_type='detail'",
     ),
     "extraction_issues": (
         "Verify that the example has zero extraction warnings.",
-        "SELECT count(*)=0 AS no_warnings FROM pdf_catalog.main.extraction_issues WHERE severity='warning'",
+        "SELECT count(*)=0 AS no_warnings FROM pdf_extractor.main.extraction_issues WHERE severity='warning'",
     ),
 }
 
@@ -181,7 +181,7 @@ def lookup_function(
 ) -> type[TableFunctionGenerator[LookupArgs, Offset]]:
     """Register a fixed-schema lookup over the same rows exposed by a relation."""
     schema = pa.schema(FIELDS[relation])
-    query = f"SELECT count(*) FROM pdf_catalog.main.{sql_name}('{argument}')"
+    query = f"SELECT count(*) FROM pdf_extractor.main.{sql_name}('{argument}')"
     types: dict[pa.DataType, str] = {INT: "INTEGER", TEXT: "VARCHAR", pa.float64(): "DOUBLE"}
     docs = [
         {"name": f.name, "type": types[f.type], "description": (f.metadata or {})[b"comment"].decode()} for f in schema
@@ -246,7 +246,7 @@ class FieldValues(ArrowSerializableDataclass):
     payload: str
 
 
-_FIELD_QUERY = "SELECT pdf_catalog.main.field('Report type') AS report_type"
+_FIELD_QUERY = "SELECT pdf_extractor.main.field('Report type') AS report_type"
 _FIELD_DESC = (
     "Return a named field as text. Missing names yield NULL. Conflicting values require filtering fields by page."
 )

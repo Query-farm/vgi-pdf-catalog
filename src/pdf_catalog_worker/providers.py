@@ -122,7 +122,7 @@ def provider(kind: str) -> Provider:
                 return Provider(kind, model, base, revision=item["digest"])
         raise ValueError("Install a local vision model and set PDF_CATALOG_OLLAMA_VISION_MODEL.")
     if kind not in ("openai", "anthropic"):
-        raise ValueError("Enable VISION on a local pdf_catalog attachment before using method := 'vision'.")
+        raise ValueError("Enable VISION on a local pdf_extractor attachment before using method := 'vision'.")
     if os.getenv("PDF_CATALOG_EXTERNAL_PROVIDER") != kind:
         raise ValueError("External vision disabled. Set PDF_CATALOG_EXTERNAL_PROVIDER to the selected provider.")
     model = os.getenv("PDF_CATALOG_VISION_MODEL", "")

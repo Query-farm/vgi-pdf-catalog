@@ -17,7 +17,7 @@ def literal(path: Path) -> str:
 
 def main() -> None:
     """Test concurrent catalogs, a long scan, malformed input and a local file change."""
-    worker = literal(Path(os.getenv("PDF_TEST_WORKER", ".venv/bin/vgi-pdf-catalog-worker")).resolve())
+    worker = literal(Path(os.getenv("PDF_TEST_WORKER", ".venv/bin/vgi-pdf-extractor-worker")).resolve())
     with TemporaryDirectory() as tmp, duckdb.connect() as db:
         filename = Path(tmp) / "Ada's roster.pdf"
         pdf = Canvas(str(filename), invariant=1)

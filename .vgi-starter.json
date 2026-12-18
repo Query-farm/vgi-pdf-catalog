@@ -13,7 +13,7 @@
     ".github/workflows/nightly.yml",
     ".github/dependabot.yml"
   ],
-  "name": "pdf_catalog",
-  "repo": "Query-farm/vgi-pdf-catalog",
+  "name": "pdf_extractor",
+  "repo": "Query-farm/vgi-pdf-extractor",
   "initialized": "2026-12-16"
 }

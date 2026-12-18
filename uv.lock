@@ -1389,8 +1389,8 @@ wheels = [
 ]
 
 [[package]]
-name = "vgi-pdf-catalog-worker"
-version = "0.2.3"
+name = "vgi-pdf-extractor-worker"
+version = "0.2.4"
 source = { editable = "." }
 dependencies = [
     { name = "cryptography" },

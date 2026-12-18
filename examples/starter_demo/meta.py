@@ -16,9 +16,9 @@ from typing import Any
 
 import pyarrow as pa
 
-CATALOG_NAME = "pdf_catalog"
+CATALOG_NAME = "pdf_extractor"
 
-SOURCE_URL = "https://github.com/Query-farm/vgi-pdf-catalog"
+SOURCE_URL = "https://github.com/Query-farm/vgi-pdf-extractor"
 
 # Categories group functions in docs and agent tools. Every object's
 # ``vgi.category`` must name one of these.
@@ -62,7 +62,7 @@ CATALOG_DOC_LLM = (
 )
 
 CATALOG_DOC_MD = (
-    "# VGI pdf_catalog worker\n\n"
+    "# VGI pdf_extractor worker\n\n"
     "**An example [VGI](https://query.farm/vgi) worker that brings custom functions into DuckDB "
     "SQL.** It was generated from the Query.Farm starter template and is meant to be renamed and "
     "rewritten: every function here demonstrates one pattern you will reuse, from vectorized "
@@ -108,10 +108,10 @@ SCHEMA_DOC_MD = (
 )
 
 AGENT_TEST_TASKS = [
-    {"name": "formal_greeting", "prompt": "Using the pdf_catalog worker, greet the name 'Grace' formally."},
+    {"name": "formal_greeting", "prompt": "Using the pdf_extractor worker, greet the name 'Grace' formally."},
     {
         "name": "sum_of_squares",
-        "prompt": "Using the pdf_catalog worker, what is the sum of the squared column for the first 10 rows "
+        "prompt": "Using the pdf_extractor worker, what is the sum of the squared column for the first 10 rows "
         "of the sequence with the default step?",
     },
     {

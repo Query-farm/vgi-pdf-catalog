@@ -13,6 +13,6 @@ for file in .tools/record-inputs/{invoices,contracts,forms}.zip .tools/record-in
   if [[ -f "$file" ]]; then cp "$file" "$stage/.tools/record-inputs/"; fi
 done
 (cd "$stage" && make -j1 benchmark-records)
-gh api "repos/$repo/statuses/$sha" -f context=pdf-catalog/benchmark-records -f state=success \
+gh api "repos/$repo/statuses/$sha" -f context=pdf-extractor/benchmark-records -f state=success \
   -f description='Native record and additional layout results match both pinned baselines' \
   -f target_url="https://github.com/$repo/tree/$sha/benchmarks" --jq '[.context, .state]'

@@ -5,7 +5,7 @@ HAYBARN_VERSION ?= 2.0.1rc3
 # vgi-lint is deliberately not pinned: the gate tracks the current quality bar.
 VGI_LINT        := uvx --prerelease=allow --from 'vgi-lint-check>=2,<3' vgi-lint lint
 LINT_ARGS       ?=
-WORKER          := $(CURDIR)/.venv/bin/vgi-pdf-catalog-worker
+WORKER          := $(CURDIR)/.venv/bin/vgi-pdf-extractor-worker
 TOOLS           := $(CURDIR)/.tools
 HAYBARN_UNITTEST := $(TOOLS)/bin/haybarn-unittest
 TRANSPORT       ?= stdio
@@ -61,7 +61,7 @@ run-http: build ## Serve over HTTP on port 8000
 	$(WORKER) --http --host 127.0.0.1 --port 8000
 
 debug: build tools ## Run one query against the worker with debug logging on stderr
-	@printf "LOAD vgi;\nATTACH 'pdf_catalog' (TYPE vgi, LOCATION '$(WORKER) --debug');\nSELECT page, text FROM pdf_catalog.main.pages ORDER BY page;\n" \
+	@printf "LOAD vgi;\nATTACH 'pdf_extractor' (TYPE vgi, LOCATION '$(WORKER) --debug');\nSELECT page, text FROM pdf_extractor.main.pages ORDER BY page;\n" \
 	  | uvx --from haybarn-cli==$(HAYBARN_VERSION) haybarn -no-agent
 
 template-diff: ## Show upstream template changes since this project was created

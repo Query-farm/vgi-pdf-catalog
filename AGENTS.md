@@ -53,10 +53,10 @@ Then, for every new function:
    keywords, `doc_llm` (for agents: what it does, arguments, when to use it) and `doc_md`
    (for humans). Describe each argument, and for table functions describe the result
    columns. Add 1–2 `examples` with fully qualified, analytical SQL
-   (`pdf_catalog.main.fn(...)`): project, filter or aggregate rather than `SELECT *`.
+   (`pdf_extractor.main.fn(...)`): project, filter or aggregate rather than `SELECT *`.
 2. **Executable examples:** if the function is deterministic and needs no network,
    add an `executable_examples` entry with `ORDER BY` and an `expected_result`.
-3. **SQL test:** add cases to `test/sql/pdf_catalog.test`, or a new `test/sql/<name>.test`
+3. **SQL test:** add cases to `test/sql/pdf_extractor.test`, or a new `test/sql/<name>.test`
    with the same header (`require vgi`, `require-env PDF_CATALOG_WORKER`, then `ATTACH`).
    Avoid expected-error text that depends on SDK wording; use `<REGEX>:.*` for errors you
    don't control.

@@ -125,7 +125,7 @@ _FIELDS = [
     ("viewer_url", "VARCHAR", "Open the PDF at this page and table rectangle. NULL for the built-in sample."),
     *HINTS,
 ]
-_QUERY = "SELECT page, locator FROM pdf_catalog.main.find_tables('sales') ORDER BY page, table_no"
+_QUERY = "SELECT page, locator FROM pdf_extractor.main.find_tables('sales') ORDER BY page, table_no"
 _DESCRIPTION = (
     "List all grids matching a label phrase or XPath-style path. Inspect locator and pass one path to read_table. "
     'Use //table for every grid, //table[column/@name="units"] to filter by SQL column, '

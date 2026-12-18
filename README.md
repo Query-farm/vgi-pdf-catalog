@@ -1,11 +1,13 @@
-# Query a PDF as a DuckDB catalog
+# PDF Extractor for DuckDB
 
 In January 2025, Southwest cancelled 3,016 flights. PSA cancelled 1,899. Which airline cancelled more of its schedule? You can answer that question in DuckDB by attaching the [U.S. Department of Transportation report](https://rosap.ntl.bts.gov/view/dot/84113/dot_84113_DS1.pdf#page=27) as a read-only catalog.
+
+Extract tables and repeated records with SQL, then check the results against the original PDF pages, words and cells.
 
 ## Try two real reports
 
 1. Install [DuckDB CLI 2.0.1](https://duckdb.org/install/).
-2. [Download the flight cancellations demo](https://github.com/Query-farm/vgi-pdf-catalog/releases/download/v0.2.3/flight-cancellations.zip) and unzip it. Open a terminal in the folder containing both PDFs.
+2. [Download the flight cancellations demo](https://github.com/Query-farm/vgi-pdf-extractor/releases/download/v0.2.4/flight-cancellations.zip) and unzip it. Open a terminal in the folder containing both PDFs.
 3. Run `duckdb -bail :memory: < flights.sql` or start `duckdb` and paste the following statements.
 
 ```sql
@@ -14,7 +16,7 @@ INSTALL AND LOAD vgi FROM query.farm;
 
 ATTACH 'january.pdf' AS flight_report (
   TYPE vgi,
-  LOCATION 'github-auto://Query-farm/vgi-pdf-catalog'
+  LOCATION 'github-auto://Query-farm/vgi-pdf-extractor'
 );
 
 SELECT page, label FROM flight_report.find_tables('flight cancellations');
@@ -29,7 +31,7 @@ LIMIT 3;
 
 PSA cancelled 9.00% of its flights, compared with Southwest’s 2.86%. Open page 27 to check the printed counts. Now try `SHOW TABLES FROM flight_report.extracted;` or [join December and January](examples/flights/flights.sql) to see whose rate rose most. The table moves between reports, so we select it by caption.
 
-VGI downloads and caches a self-contained worker for Apple Silicon Macs, Linux (x64 or ARM64) and Windows x64. The PDFs stay on your machine. To reproduce this release exactly, use `github-auto://Query-farm/vgi-pdf-catalog@v0.2.3` as the location. This example requires no account, OCR engine or AI model. Substitute a local filename for `january.pdf` to explore your own document. Start with `SELECT * FROM flight_report.tables;` to inspect its layout.
+VGI downloads and caches a self-contained worker for Apple Silicon Macs, Linux (x64 or ARM64) and Windows x64. The PDFs stay on your machine. To reproduce this release exactly, use `github-auto://Query-farm/vgi-pdf-extractor@v0.2.4` as the location. This example requires no account, OCR engine or AI model. Substitute a local filename for `january.pdf` to explore your own document. Start with `SELECT * FROM flight_report.tables;` to inspect its layout.
 
 The worker uses [pdfplumber](https://github.com/jsvine/pdfplumber) to extract text and ruled tables locally. OCR and local vision are optional. External vision requires explicit configuration. For unattended imports, start with the [production checklist](OPERATIONS.md) and [validated invoice](examples/validated-invoice.sql).
 
@@ -38,6 +40,10 @@ The worker uses [pdfplumber](https://github.com/jsvine/pdfplumber) to extract te
 The January table has six visible columns. Its PDF stores a banner, split headings and empty spacers across twelve grid rows and nine grid columns. With `layout := 'report'`, the worker looks for two consecutive labeled rows with at least two numeric measures, joins the heading fragments above them, skips empty spacers and recognizes US digit grouping. It preserves physical `_page`, `_table` and `_row`. The printed footnote on the carrier heading becomes the final 1 in `carrier1`.
 
 Use `include_totals := true` to retain summary rows and inspect `_row_type`. Leave it off when summing individual airlines. Use `all_varchar := true` for original cell strings. Report layout handles one ruled table at a time. It rejects ambiguous headings, multiline measures and irregular records. Check `cells` or use the default grid layout for mixed text, identifiers, decimal commas and other layouts. Original tables and cells stay available.
+
+## Upgrading from PDF Catalog
+
+Use `github-auto://Query-farm/vgi-pdf-extractor` for new queries. Existing `vgi-pdf-catalog` URLs and the `pdf_catalog` demo name still work. For a pinned release before v0.2.4, keep the original URL. File attachments and table names are unchanged.
 
 ## Build from source
 
@@ -57,7 +63,7 @@ INSTALL AND LOAD vgi FROM query.farm;
 
 ATTACH 'src/pdf_catalog_worker/sales.pdf' AS report (
   TYPE vgi,
-  LOCATION '.venv/bin/vgi-pdf-catalog-worker'
+  LOCATION '.venv/bin/vgi-pdf-extractor-worker'
 );
 ```
 
@@ -65,7 +71,7 @@ To read your own PDF, replace the filename. Use absolute paths for the PDF and e
 
 ## Query repeated records
 
-Record extraction requires version 0.2.2 or later. The [records demo](https://github.com/Query-farm/vgi-pdf-catalog/releases/download/v0.2.3/records.zip) includes three fictional PDFs and a SQL walkthrough. Extract the folder and run `duckdb -bail :memory: < records.sql` there. The SQL below uses the [source build](#build-from-source).
+Record extraction requires version 0.2.2 or later. The [records demo](https://github.com/Query-farm/vgi-pdf-extractor/releases/download/v0.2.4/records.zip) includes three fictional PDFs and a SQL walkthrough. Extract the folder and run `duckdb -bail :memory: < records.sql` there. The SQL below uses the [source build](#build-from-source).
 
 A personnel directory can print one employee after another, each with four labeled lines. A page break can even split a person’s name from their salary. Open the [fictional directory](examples/directory.pdf) and find employee 00103. The name is on page one and the salary is on page two. To count employees by department we need one row per employee.
 
@@ -73,7 +79,7 @@ After loading VGI as above, try the following in DuckDB. The [complete walkthrou
 
 ```sql
 ATTACH 'examples/directory.pdf' AS directory (
-  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-catalog-worker'
+  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-extractor-worker'
 );
 SELECT * FROM directory.record_types ORDER BY kind;
 ```
@@ -139,7 +145,7 @@ The [three invoices](examples/invoices.pdf) contain five purchases. Two invoices
 
 ```sql
 ATTACH 'examples/invoices.pdf' AS bills (
-  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-catalog-worker'
+  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-extractor-worker'
 );
 SELECT * FROM bills.record_types ORDER BY kind;
 ```
@@ -197,7 +203,7 @@ After `make build`, run the [complete example](examples/pivot.sql) from the proj
 
 ```sql
 ATTACH 'examples/pivot.pdf' AS shipments (
-  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-catalog-worker'
+  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-extractor-worker'
 );
 
 SELECT region, product, column_group AS sales_year, column_label AS quarter,
@@ -236,7 +242,7 @@ In the January flight report, an airport can serve many airlines, and cancellati
 
 ```sql
 ATTACH '.tools/flights/january.pdf' AS dot (
-  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-catalog-worker'
+  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-extractor-worker'
 );
 
 SELECT _row, _row_type, _detail_count, _total_status,
@@ -274,7 +280,7 @@ CREATE EXTENSION REPOSITORY IF NOT EXISTS query.farm;
 INSTALL AND LOAD vgi FROM query.farm;
 
 ATTACH '.tools/table-examples/us-004.pdf' AS loans (
-  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-catalog-worker'
+  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-extractor-worker'
 );
 
 SELECT page, table_no, suggested_layout, suggested_header_row,
@@ -303,7 +309,7 @@ On page 1 of `spanning_cells.pdf`, each scenario has its own caption followed by
 
 ```sql
 ATTACH '.tools/table-examples/spanning_cells.pdf' AS servers (
-  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-catalog-worker'
+  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-extractor-worker'
 );
 
 SELECT _section_no, _section, count(*) AS records, sum(c_2011) AS total_2011
@@ -362,8 +368,8 @@ To send a link to an editor, supply the publisher’s URL for the **same edition
 ```sql
 CREATE EXTENSION REPOSITORY IF NOT EXISTS query.farm;
 INSTALL AND LOAD vgi FROM query.farm;
-ATTACH 'pdf_catalog' AS flight_report (
-  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-catalog-worker',
+ATTACH 'pdf_extractor' AS flight_report (
+  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-extractor-worker',
   PDF_PATH '.tools/flights/january.pdf',
   SOURCE_URL 'https://rosap.ntl.bts.gov/view/dot/84113/dot_84113_DS1.pdf'
 );
@@ -606,7 +612,7 @@ Coordinates are in PDF points from the top left. Only words whose centers fall i
 
 ## Read a scanned invoice
 
-The [sample invoice](examples/scanned-invoice.pdf) contains one grayscale image and no text layer. The question is whether its item quantities and prices add up to the printed amount due. Both OCR and agent assistance are off by default. The local stdio worker accepts these options when you attach the registered catalog name `pdf_catalog` and supply the filename in `PDF_PATH`. The ordinary filename attachment still works for documents with embedded text.
+The [sample invoice](examples/scanned-invoice.pdf) contains one grayscale image and no text layer. The question is whether its item quantities and prices add up to the printed amount due. Both OCR and agent assistance are off by default. The local stdio worker accepts these options when you attach the registered catalog name `pdf_extractor` and supply the filename in `PDF_PATH`. The ordinary filename attachment still works for documents with embedded text.
 
 ### Recover text and tables locally
 
@@ -619,8 +625,8 @@ duckdb -bail :memory: < examples/scan.sql
 The script attaches the scan with `OCR 'auto'`, checks the text source and lists the detected grids. It then runs the following calculation.
 
 ```sql
-ATTACH 'pdf_catalog' AS invoice (
-  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-catalog-worker',
+ATTACH 'pdf_extractor' AS invoice (
+  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-extractor-worker',
   PDF_PATH 'examples/scanned-invoice.pdf', OCR 'auto'
 );
 SELECT page, text_source, has_embedded_text, ocr_confidence FROM invoice.pages;
@@ -691,8 +697,8 @@ duckdb -bail :memory: < examples/vision.sql
 The following queries demonstrate three distinct requests. On a cold cache the example can make three model calls. The local worker checks the installed model’s vision capability. It never downloads a model itself.
 
 ```sql
-ATTACH 'pdf_catalog' AS receipt (
-  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-catalog-worker',
+ATTACH 'pdf_extractor' AS receipt (
+  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-extractor-worker',
   PDF_PATH 'examples/scanned-invoice.pdf',
   OCR 'auto', VISION 'ollama'
 );
@@ -787,7 +793,7 @@ The [annual report](examples/annual.pdf) is a second, fictional example. Its pay
 
 ```sql
 ATTACH 'examples/annual.pdf' AS annual (
-  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-catalog-worker'
+  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-extractor-worker'
 );
 SELECT title, start_page, end_page, source FROM annual.sections ORDER BY section_id;
 SELECT page, text FROM annual.read_section('Employment') WHERE element_type = 'paragraph';
@@ -865,7 +871,7 @@ uv sync --locked --extra semantic
 uv run --extra semantic python scripts/setup_semantic.py
 ```
 
-The setup script downloads the [MiniLM encoder and tokenizer](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41), verifies their SHA-256 hashes and stores them under `~/.cache/vgi-pdf-catalog`. Reapply the first command after a base-only environment sync, including `make check`. Start a fresh DuckDB session after changing the worker environment. With the sales report attached as `report`, run `SELECT page, paragraph, score FROM report.search('refund policy', mode := 'semantic') ORDER BY score DESC, page LIMIT 2;` to find both returns notes. The worker computes cosine similarity locally using up to 256 tokens per passage. It never downloads a model during a query. Semantic scores indicate similarity, and even unrelated passages can receive a score.
+The setup script downloads the [MiniLM encoder and tokenizer](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41), verifies their SHA-256 hashes and stores them under `~/.cache/vgi-pdf-extractor`. Reapply the first command after a base-only environment sync, including `make check`. Start a fresh DuckDB session after changing the worker environment. With the sales report attached as `report`, run `SELECT page, paragraph, score FROM report.search('refund policy', mode := 'semantic') ORDER BY score DESC, page LIMIT 2;` to find both returns notes. The worker computes cosine similarity locally using up to 256 tokens per passage. It never downloads a model during a query. Semantic scores indicate similarity, and even unrelated passages can receive a score.
 
 ## Inspect recognized financial statements
 
@@ -925,7 +931,7 @@ DETACH report;
 - Image-only pages need OCR. A false `has_text` also occurs on blank pages. Use the optional local Tesseract setup described above for scans. Embeddings run only in the optional semantic search mode.
 - Use a readable local `.pdf` file. Supply a decrypted copy for password-protected documents. The worker parses the full PDF at attachment. It limits inputs to 32 MiB, 300 pages, 2,048 tables, 256 columns per grid, 16 million text and metadata characters and 500,000 combined words and cells. Per-page complexity checks also apply. These limits do not guarantee a fixed peak memory footprint.
 - Each attachment identifies a specific file version. The worker keeps up to three parsed documents in memory per process. Detach and reattach to see file edits. If the original version disappears after eviction, a query can fail instead of reading new values under old headings.
-- Local filenames are accepted only by the no-argument stdio executable. HTTP, launch mode and flagged invocations serve the packaged demo under the name `pdf_catalog`. Keep local file access confined to trusted SQL sessions.
+- Local filenames are accepted only by the no-argument stdio executable. HTTP, launch mode and flagged invocations serve the packaged demo under the name `pdf_extractor`. Keep local file access confined to trusted SQL sessions.
 
 ## Test against annotated government reports
 

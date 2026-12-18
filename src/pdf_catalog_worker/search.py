@@ -68,7 +68,7 @@ _RESULTS = [
     ),
     ("viewer_url", "VARCHAR", VIEWER_DOC),
 ]
-_QUERY = "SELECT page, line_no FROM pdf_catalog.main.search('returns') ORDER BY page, line_no"
+_QUERY = "SELECT page, line_no FROM pdf_extractor.main.search('returns') ORDER BY page, line_no"
 _DESCRIPTION = "Find literal lines or rank passages by BM25 or local embeddings. Context stays on one page."
 
 

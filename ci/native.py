@@ -13,7 +13,7 @@ import zipfile
 from importlib.metadata import distributions
 from pathlib import Path
 
-NAME = "vgi-pdf-catalog"
+NAME = "vgi-pdf-extractor"
 VERSION = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
 
 

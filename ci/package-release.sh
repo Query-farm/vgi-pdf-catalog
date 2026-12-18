@@ -12,7 +12,7 @@ uv export --quiet --locked --no-dev --no-emit-project --no-hashes -o "$stage/run
 uv venv --python 3.14 "$stage/runtime"
 uv pip install --python "$stage/runtime/bin/python" -c "$stage/runtime-constraints.txt" "$stage"/*.whl
 bash ci/verify-installed.sh "$stage/runtime"
-export PDF_TEST_WORKER="$stage/runtime/bin/vgi-pdf-catalog-worker"
+export PDF_TEST_WORKER="$stage/runtime/bin/vgi-pdf-extractor-worker"
 uv run --with duckdb==2.0.1 python scripts/check_flights.py
 uv run --with duckdb==2.0.1 python scripts/package_examples.py "$stage"
 mkdir -p "$dest"

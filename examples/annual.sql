@@ -1,7 +1,7 @@
 -- Run from the project root. All values in annual.pdf are fictional.
 CREATE EXTENSION REPOSITORY IF NOT EXISTS query.farm;
 INSTALL AND LOAD vgi FROM query.farm;
-ATTACH 'examples/annual.pdf' AS annual (TYPE vgi, LOCATION '.venv/bin/vgi-pdf-catalog-worker');
+ATTACH 'examples/annual.pdf' AS annual (TYPE vgi, LOCATION '.venv/bin/vgi-pdf-extractor-worker');
 
 SELECT title, start_page, end_page, source FROM annual.sections ORDER BY section_id;
 SELECT page, text FROM annual.read_section('Employment') WHERE element_type = 'paragraph';

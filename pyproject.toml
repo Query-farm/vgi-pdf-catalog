@@ -1,7 +1,7 @@
 [project]
-name = "vgi-pdf-catalog-worker"
-version = "0.2.3"
-description = "Browse a PDF in DuckDB as a read-only catalog with pages, words and extracted tables."
+name = "vgi-pdf-extractor-worker"
+version = "0.2.4"
+description = "Extract tables, repeated records and document structure from local PDFs in DuckDB."
 readme = "README.md"
 license = "0BSD"
 license-files = ["LICENSE"]
@@ -19,11 +19,12 @@ dependencies = [
 ]
 
 [project.urls]
-Repository = "https://github.com/Query-farm/vgi-pdf-catalog"
-Issues = "https://github.com/Query-farm/vgi-pdf-catalog/issues"
+Repository = "https://github.com/Query-farm/vgi-pdf-extractor"
+Issues = "https://github.com/Query-farm/vgi-pdf-extractor/issues"
 
 [project.scripts]
 vgi-pdf-cache = "pdf_catalog_worker.cache:main"
+vgi-pdf-extractor-worker = "pdf_catalog_worker.worker:main"
 vgi-pdf-catalog-worker = "pdf_catalog_worker.worker:main"
 
 [project.optional-dependencies]

@@ -5,13 +5,13 @@ To add a function: write it (see ``greet.py`` / ``sequence.py`` /
 
 Run it:
 
-    vgi-pdf-catalog-worker                      # stdio: what DuckDB launches by default
-    vgi-pdf-catalog-worker --http --port 8000   # HTTP: for Docker / hosted deploys
-    vgi-pdf-catalog-worker --help
+    vgi-pdf-extractor-worker                      # stdio: what DuckDB launches by default
+    vgi-pdf-extractor-worker --http --port 8000   # HTTP: for Docker / hosted deploys
+    vgi-pdf-extractor-worker --help
 
 Attach it from DuckDB:
 
-    ATTACH 'pdf_catalog' (TYPE vgi, LOCATION '/abs/path/to/.venv/bin/vgi-pdf-catalog-worker');
+    ATTACH 'pdf_extractor' (TYPE vgi, LOCATION '/abs/path/to/.venv/bin/vgi-pdf-extractor-worker');
 """
 
 from __future__ import annotations

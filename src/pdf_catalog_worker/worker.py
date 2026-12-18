@@ -142,39 +142,39 @@ _FIELDS = {
 _EXAMPLES = {
     "document": (
         "Inspect the report title and counts before reading the data.",
-        "SELECT title, page_count, table_count FROM pdf_catalog.main.document ORDER BY title",
+        "SELECT title, page_count, table_count FROM pdf_extractor.main.document ORDER BY title",
     ),
     "lines": (
         "Read individual lines in page order with their positions.",
-        "SELECT page, text FROM pdf_catalog.main.lines WHERE line_no = 1 ORDER BY page",
+        "SELECT page, text FROM pdf_extractor.main.lines WHERE line_no = 1 ORDER BY page",
     ),
     "links": (
         "Count URI annotations without opening the links.",
-        "SELECT count(*) AS link_count FROM pdf_catalog.main.links",
+        "SELECT count(*) AS link_count FROM pdf_extractor.main.links",
     ),
     "columns": (
         "Inspect inferred types and missing values across the report.",
-        "SELECT column_name, data_type FROM pdf_catalog.main.columns ORDER BY data_table, col_no",
+        "SELECT column_name, data_type FROM pdf_extractor.main.columns ORDER BY data_table, col_no",
     ),
     "pages": (
         "Find pages containing embedded text and count their characters.",
-        "SELECT page, length(text) AS characters FROM pdf_catalog.main.pages WHERE has_text ORDER BY page",
+        "SELECT page, length(text) AS characters FROM pdf_extractor.main.pages WHERE has_text ORDER BY page",
     ),
     "words": (
         "Find the positions of individual words in the document.",
-        "SELECT page, word_no, text FROM pdf_catalog.main.words WHERE text = 'Apples' ORDER BY page, word_no",
+        "SELECT page, word_no, text FROM pdf_extractor.main.words WHERE text = 'Apples' ORDER BY page, word_no",
     ),
     "tables": (
         "List detected grids and the number of rows in each grid.",
-        "SELECT page, table_name, row_count FROM pdf_catalog.main.tables ORDER BY page, table_no",
+        "SELECT page, table_name, row_count FROM pdf_extractor.main.tables ORDER BY page, table_no",
     ),
     "cells": (
         "Inspect the original cell values in the first table.",
-        "SELECT row_no, col_no, value FROM pdf_catalog.main.cells WHERE page=1 AND table_no=1 ORDER BY row_no, col_no",
+        "SELECT row_no, col_no, value FROM pdf_extractor.main.cells WHERE page=1 AND table_no=1 ORDER BY row_no,col_no",
     ),
     "metadata": (
         "Read the title from the PDF document properties.",
-        "SELECT value FROM pdf_catalog.main.metadata WHERE property = 'Title' ORDER BY value",
+        "SELECT value FROM pdf_extractor.main.metadata WHERE property = 'Title' ORDER BY value",
     ),
 }
 
@@ -294,15 +294,15 @@ _FIELDS.update(SUPPORT)
 _EXAMPLES.update(
     record_types=(
         "Discover table names in records, counts, pages, starting labels and parent kinds. The sample has none.",
-        "SELECT count(*)=0 AS no_detected_types FROM pdf_catalog.main.record_types",
+        "SELECT count(*)=0 AS no_detected_types FROM pdf_extractor.main.record_types",
     ),
     record_fields=(
         "Verify the bundled sales grid produces zero automatic record fields.",
-        "SELECT count(*)=0 AS no_record_fields FROM pdf_catalog.main.record_fields",
+        "SELECT count(*)=0 AS no_record_fields FROM pdf_extractor.main.record_fields",
     ),
     record_issues=(
         "Verify the bundled report has zero record warnings.",
-        "SELECT count(*)=0 AS no_record_warnings FROM pdf_catalog.main.record_issues",
+        "SELECT count(*)=0 AS no_record_warnings FROM pdf_extractor.main.record_issues",
     ),
 )
 _TABLES = [relation(name, [], *_EXAMPLES[name]) for name in _FIELDS]
@@ -327,7 +327,7 @@ _EXTRACTED = Schema(
             [
                 {
                     "description": "Inspect the first grid",
-                    "sql": "SELECT _row FROM pdf_catalog.extracted.page_001_table_01 ORDER BY _row",
+                    "sql": "SELECT _row FROM pdf_extractor.extracted.page_001_table_01 ORDER BY _row",
                 }
             ]
         ),
@@ -357,7 +357,7 @@ def extracted_table(key: bytes, page: int, num: int) -> TableInfo:
         comment=desc,
         cardinality_estimate=len(grid) - 1,
         column_comments={f.name: (f.metadata or {})[b"comment"].decode() for f in columns},
-        tags=tags(f"Page {page}, grid {num}", desc, f"SELECT _row FROM pdf_catalog.extracted.{name} ORDER BY _row"),
+        tags=tags(f"Page {page}, grid {num}", desc, f"SELECT _row FROM pdf_extractor.extracted.{name} ORDER BY _row"),
     )
     # The backing function is registered in main. Publish only the relation in extracted.
     positional, named = scan_arguments_from(Arguments(positional=(pa.scalar(page), pa.scalar(num))))
@@ -378,7 +378,12 @@ _FINANCIALS = Schema(
         **SCHEMA_TAGS,
         "vgi.title": "Financial statements",
         "vgi.example_queries": json.dumps(
-            [{"description": "List recognized financial statements", "sql": "SHOW TABLES FROM pdf_catalog.financials"}]
+            [
+                {
+                    "description": "List recognized financial statements",
+                    "sql": "SHOW TABLES FROM pdf_extractor.financials",
+                }
+            ]
         ),
     },
 )
@@ -390,7 +395,7 @@ def statements(key: bytes) -> list[TableInfo]:
     for name in FINANCE:
         if document(key).rows.get(name):
             desc = "Recognized statement items before multiplying by the printed scale."
-            query = f"SELECT reporting_period FROM pdf_catalog.financials.{name} ORDER BY reporting_period"
+            query = f"SELECT reporting_period FROM pdf_extractor.financials.{name} ORDER BY reporting_period"
             info = relation(name, [], desc, query).to_table_info(["main"])
             result.append(replace(info, schema_path=["financials"]))
     return result
@@ -405,7 +410,7 @@ _RECORDS = Schema(
         **SCHEMA_TAGS,
         "vgi.title": "Detected records",
         "vgi.example_queries": json.dumps(
-            [{"description": "List detected record types", "sql": "SHOW TABLES FROM pdf_catalog.records"}]
+            [{"description": "List detected record types", "sql": "SHOW TABLES FROM pdf_extractor.records"}]
         ),
     },
 )
@@ -426,7 +431,7 @@ def record_tables(key: bytes) -> list[TableInfo]:
     for kind in discovered(key):
         schema = discovered_schema(key, kind)
         desc = "Records with original page and field evidence. Check _validation before aggregating."
-        query = f'SELECT _page, _record_id FROM pdf_catalog.records."{kind}" ORDER BY _page, _record_id'
+        query = f'SELECT _page, _record_id FROM pdf_extractor.records."{kind}" ORDER BY _page, _record_id'
         table = Table(
             name=kind,
             columns=schema,
@@ -448,7 +453,7 @@ def record_tables(key: bytes) -> list[TableInfo]:
 
 
 _CATALOG = Catalog(
-    name="pdf_catalog",
+    name="pdf_extractor",
     schemas=[_SCHEMA, _EXTRACTED, _FINANCIALS, _RECORDS],
     comment=DESCRIPTION,
     tags=CATALOG_TAGS,
@@ -463,11 +468,11 @@ def grid_tables(key: bytes) -> list[TableInfo]:
     for (page, num), names in doc.grids.items():
         name = f"page_{page}_table_{num}"
         desc = f"Grid {num} on page {page}, using the first row as column names."
-        query = f"SELECT _row FROM pdf_catalog.main.{name} ORDER BY _row"
+        query = f"SELECT _row FROM pdf_extractor.main.{name} ORDER BY _row"
         result.append(relation(name, [(h, "VARCHAR") for h in names], desc, query).to_table_info(["main"]))
     for name, layout in doc.datasets.items():
         desc = f"Combined data for {name}, with inferred types and source page, table and row numbers."
-        query = f"SELECT _page, count(*) AS rows FROM pdf_catalog.main.{name} GROUP BY _page ORDER BY _page"
+        query = f"SELECT _page, count(*) AS rows FROM pdf_extractor.main.{name} GROUP BY _page ORDER BY _page"
         result.append(relation(name, layout, desc, query).to_table_info(["main"]))
     return result
 
@@ -487,21 +492,24 @@ class PdfCatalog(ReadOnlyCatalogInterface):
 
     def catalog_attach(self, *, name: str, **kwargs: Any) -> CatalogAttachResult:
         """Validate the selected file and return the snapshot identifier."""
-        if name != "pdf_catalog" and not self.local:
+        # Existing SQL and hosted deployments can still use the original demo name.
+        if name == "pdf_catalog":
+            name = "pdf_extractor"
+        if name != "pdf_extractor" and not self.local:
             raise ValueError("File attachments require the local stdio worker")
         raw = {k.lower(): v for k, v in kwargs.get("options", {}).items()}
         filename = raw.get("pdf_path", "")
-        if filename and (not self.local or name != "pdf_catalog"):
-            raise ValueError("PDF_PATH requires the pdf_catalog name and local stdio worker")
+        if filename and (not self.local or name != "pdf_extractor"):
+            raise ValueError("PDF_PATH requires the pdf_extractor name and local stdio worker")
         options = Options(
             **{k: v for k, v in raw.items() if k in ("ocr", "ocr_language", "agent", "vision", "source_url")}
         )
         if not self.local and options != Options():
             raise ValueError("Extraction and source URL options require the local stdio worker")
-        path = SAMPLE if name == "pdf_catalog" and not filename else Path(filename or name)
+        path = SAMPLE if name == "pdf_extractor" and not filename else Path(filename or name)
         key = snapshot(path, options)
         document(key)
-        result = super().catalog_attach(name="pdf_catalog", **kwargs)
+        result = super().catalog_attach(name="pdf_extractor", **kwargs)
         version = self.catalog_version(attach_opaque_data=AttachOpaqueData(key))
         return replace(
             result, attach_opaque_data=AttachOpaqueData(key), attach_opaque_data_required=True, catalog_version=version

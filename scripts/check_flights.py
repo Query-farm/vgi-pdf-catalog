@@ -38,8 +38,8 @@ def main() -> None:
     ROOT.mkdir(exist_ok=True, parents=True)
     files = [download(month) for month in SOURCES]
     sql = (DEMO / "flights.sql").read_text()
-    path = Path(os.getenv("PDF_TEST_WORKER", ".venv/bin/vgi-pdf-catalog-worker")).resolve()
-    location = "github-auto://Query-farm/vgi-pdf-catalog@v0.2.3"
+    path = Path(os.getenv("PDF_TEST_WORKER", ".venv/bin/vgi-pdf-extractor-worker")).resolve()
+    location = "github-auto://Query-farm/vgi-pdf-extractor@v0.2.4"
     assert sql.count(location) == 2
     local = sql.replace(location, str(path).replace("'", "''"))
     for pdf in files:
@@ -87,7 +87,7 @@ def main() -> None:
         # A public citation should preserve the same rectangle without exposing the local path.
         url = "https://rosap.ntl.bts.gov/view/dot/84113/dot_84113_DS1.pdf"
         location = str(path).replace("'", "''")
-        db.execute(f"""ATTACH 'pdf_catalog' AS published (
+        db.execute(f"""ATTACH 'pdf_extractor' AS published (
             TYPE vgi, LOCATION '{location}', PDF_PATH '{files[0].as_posix()}', SOURCE_URL '{url}'
         )""")
         assert db.execute("""SELECT t.viewer_url, f.viewer_url

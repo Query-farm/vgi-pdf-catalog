@@ -102,7 +102,7 @@ def literal(value):
 def measure(db, worker, path, case, method):
     """Exercise the real SQL binder, scanner, and strict import checks."""
     vision = "VISION 'ollama'," if method == "vision" else ""
-    db.execute(f"ATTACH 'pdf_catalog' AS doc (TYPE vgi,{vision} PDF_PATH {literal(path)},LOCATION {literal(worker)})")
+    db.execute(f"ATTACH 'pdf_extractor' AS doc (TYPE vgi,{vision} PDF_PATH {literal(path)},LOCATION {literal(worker)})")
     try:
         labels = case["fields"]
         columns = json.dumps(dict.fromkeys(labels, "VARCHAR"))
@@ -137,7 +137,7 @@ def main():
         data["cases"] = json.loads(Path("benchmarks/record-layouts.json").read_text())
         data["sources"] = {"directory": data["sources"]["directory"]}
     sources = inputs(data)
-    worker = os.environ.get("PDF_TEST_WORKER", ".venv/bin/vgi-pdf-catalog-worker")
+    worker = os.environ.get("PDF_TEST_WORKER", ".venv/bin/vgi-pdf-extractor-worker")
     method = "vision" if args.vision else "native"
     results = {
         "method": method,

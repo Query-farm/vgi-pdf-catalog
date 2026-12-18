@@ -48,7 +48,7 @@ SECRET_TYPE = "pdf_catalog_api"
 TOKEN_ENV_VAR = "PDF_CATALOG_API_TOKEN"
 TIMEOUT_SECONDS = 30.0
 MAX_ATTEMPTS = 4
-USER_AGENT = "vgi-pdf-catalog-worker/0.1"
+USER_AGENT = "vgi-pdf-extractor-worker/0.1"
 
 # Registered with DuckDB so users can run CREATE SECRET (TYPE pdf_catalog_api, TOKEN '...').
 API_SECRET_TYPE = SecretTypeSpec(
@@ -62,7 +62,7 @@ API_SECRET_TYPE = SecretTypeSpec(
                 metadata={"redact": "true", "vgi_doc": "Bearer token sent in the Authorization header."},
             )
         ],
-        metadata={"vgi_doc_url": "https://github.com/Query-farm/vgi-pdf-catalog#secrets-and-configuration"},
+        metadata={"vgi_doc_url": "https://github.com/Query-farm/vgi-pdf-extractor#secrets-and-configuration"},
     ),
 )
 
@@ -185,7 +185,7 @@ class FetchItems(TableFunctionGenerator[FetchArgs, FetchState]):
             FunctionExample(
                 sql=(
                     "SELECT id, name, price "
-                    "FROM pdf_catalog.main.fetch_items('https://vgi-starter-api.query-farm.services/v1') "
+                    "FROM pdf_extractor.main.fetch_items('https://vgi-starter-api.query-farm.services/v1') "
                     "WHERE category = 'hardware' ORDER BY price DESC LIMIT 5"
                 ),
                 description="The five priciest hardware items from the public demo API",
@@ -193,7 +193,7 @@ class FetchItems(TableFunctionGenerator[FetchArgs, FetchState]):
             FunctionExample(
                 sql=(
                     "SELECT category, count(*) AS items, avg(price) AS avg_price "
-                    "FROM pdf_catalog.main.fetch_items("
+                    "FROM pdf_extractor.main.fetch_items("
                     "'https://vgi-starter-api.query-farm.services/v1', page_size := 10) "
                     "GROUP BY category ORDER BY category"
                 ),

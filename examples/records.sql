@@ -2,7 +2,7 @@
 CREATE EXTENSION REPOSITORY IF NOT EXISTS query.farm;
 INSTALL AND LOAD vgi FROM query.farm;
 ATTACH 'examples/directory.pdf' AS directory (
-  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-catalog-worker'
+  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-extractor-worker'
 );
 
 -- Start here for any PDF. An empty result means no automatic matches.
@@ -23,7 +23,7 @@ FROM directory.read_records(
 ORDER BY employee_id;
 
 ATTACH 'examples/invoices.pdf' AS bills (
-  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-catalog-worker'
+  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-extractor-worker'
 );
 SELECT * FROM bills.record_types ORDER BY kind;
 SHOW TABLES FROM bills.records;
@@ -54,7 +54,7 @@ SELECT page, field_name, issue FROM bills.record_issues ORDER BY page, field_nam
 
 -- Each shipment numbers its own packages starting at P1.
 ATTACH 'examples/shipments.pdf' AS manifest (
-  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-catalog-worker'
+  TYPE vgi, LOCATION '.venv/bin/vgi-pdf-extractor-worker'
 );
 
 WITH shipments AS (

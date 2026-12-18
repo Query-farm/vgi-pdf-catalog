@@ -12,8 +12,8 @@ from reportlab.pdfgen.canvas import Canvas
 
 def main() -> None:
     """Exercise joins, citations, OCR, pagination and failed imports in stock DuckDB."""
-    worker = os.environ.get("PDF_TEST_WORKER", ".venv/bin/vgi-pdf-catalog-worker").replace("'", "''")
-    sql = Path("examples/records.sql").read_text().replace(".venv/bin/vgi-pdf-catalog-worker", worker)
+    worker = os.environ.get("PDF_TEST_WORKER", ".venv/bin/vgi-pdf-extractor-worker").replace("'", "''")
+    sql = Path("examples/records.sql").read_text().replace(".venv/bin/vgi-pdf-extractor-worker", worker)
     with duckdb.connect() as db, TemporaryDirectory() as tmp:
         (
             _,
@@ -63,7 +63,7 @@ def main() -> None:
             directory.read_records(starts_with:='Employee ID') USING (_record_id)""").fetchone() == (3,)
         assert db.execute("""SELECT count(*) FROM bills.record_fields WHERE _kind='line_item'
             AND viewer_url IS NOT NULL AND table_no IS NOT NULL""").fetchone() == (15,)
-        db.execute(f"""ATTACH 'pdf_catalog' AS scan (TYPE vgi,LOCATION '{worker}',
+        db.execute(f"""ATTACH 'pdf_extractor' AS scan (TYPE vgi,LOCATION '{worker}',
                        PDF_PATH 'examples/scanned-invoice.pdf',OCR 'auto')""")
         assert db.execute("""SELECT _method, invoice_number, amount_due FROM
             scan.read_records(kind:='invoice',reconcile:=true,validation:='strict')""").fetchall() == [

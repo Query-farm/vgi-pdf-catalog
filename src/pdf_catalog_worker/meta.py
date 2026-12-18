@@ -5,10 +5,12 @@ from typing import Any
 
 import pyarrow as pa
 
-TITLE = "PDF Catalog"
-DESCRIPTION = "Search a PDF and analyze typed data across matching tables while preserving the original text and cells."
+TITLE = "PDF Extractor"
+DESCRIPTION = (
+    "Extract tables and repeated records from local PDFs and trace results to the original pages, words and cells."
+)
 DOC = (
-    "Attach a local PDF by filename using the stdio worker, or attach pdf_catalog for the built-in sales report. "
+    "Attach a local PDF by filename using the stdio worker, or attach pdf_extractor for the built-in sales report. "
     "Each attachment has its own typed grids and document structure. Physical page and grid numbers start at one. "
     "Look up a table by its visible label, or copy its physical locator when names repeat. "
     "Matching unique headings produce a combined dataset. Use read_table for an individual grid, "
@@ -22,7 +24,7 @@ DOC = (
     "Use viewer_url on cells, fields, search results and elements to check the source. "
     "The parser looks for ruled grids. Image-only pages may need separate OCR."
 )
-KEYWORDS = json.dumps(["PDF", "document", "text extraction", "layout", "tables", "cells"])
+KEYWORDS = json.dumps(["PDF", "document", "text extraction", "layout", "tables", "records", "cells"])
 MARKDOWN = (
     "## Read the document\n\n" + DOC + "\n\n"
     "## Check the extraction\n\n"

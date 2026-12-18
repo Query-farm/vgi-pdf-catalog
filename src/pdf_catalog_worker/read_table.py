@@ -295,7 +295,7 @@ def vision_plan(key: bytes | None, args: ReadArgs) -> tuple[pa.Schema, int | Non
         raise ValueError("Missing PDF attachment")
     doc = document(key)
     if doc.vision == "off":
-        raise ValueError("Enable VISION on a local pdf_catalog attachment before using method := 'vision'.")
+        raise ValueError("Enable VISION on a local pdf_extractor attachment before using method := 'vision'.")
     if not 1 <= args.page <= len(doc.rows["pages"]):
         raise ValueError("Vision requires a valid page number")
     if args.normalize_units or args.stitch or args.include_totals:
@@ -555,7 +555,7 @@ def interpreted(
     return pa.Table.from_pylist(output, schema=pa.schema(fields))
 
 
-_SQL = "SELECT product, units FROM pdf_catalog.main.read_table(2, 1) ORDER BY product"
+_SQL = "SELECT product, units FROM pdf_extractor.main.read_table(2, 1) ORDER BY product"
 _DESC = (
     "Sections return _section, _section_no and shared data columns. Pivot header_row is the last heading row. "
     "Deeper groups use column_group_2 and so on. Indented records may carry _row_group. "
@@ -789,7 +789,7 @@ class SelectorArgs:
         )
 
 
-_BY_NAME = "SELECT product, units FROM pdf_catalog.main.read_table('Q2') ORDER BY product"
+_BY_NAME = "SELECT product, units FROM pdf_extractor.main.read_table('Q2') ORDER BY product"
 _LOCATOR_DOC = (
     "Sections return _section, _section_no and shared data columns. Pivot header_row is the last heading row. "
     "Deeper groups use column_group_2 and so on. Indented records may carry _row_group. "

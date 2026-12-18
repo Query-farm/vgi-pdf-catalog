@@ -152,7 +152,7 @@ def main() -> None:
         for kind in ("openai", "anthropic"):
             sql = Path("examples/vision.sql").read_text().replace("VISION 'ollama'", f"VISION '{kind}'")
             if worker := os.getenv("PDF_TEST_WORKER"):
-                sql = sql.replace(".venv/bin/vgi-pdf-catalog-worker", worker.replace("'", "''"))
+                sql = sql.replace(".venv/bin/vgi-pdf-extractor-worker", worker.replace("'", "''"))
             env = {
                 **{key: value for key, value in os.environ.items() if not key.startswith("PDF_CATALOG_")},
                 "PDF_CATALOG_EXTERNAL_PROVIDER": kind,

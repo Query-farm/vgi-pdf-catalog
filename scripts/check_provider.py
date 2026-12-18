@@ -15,7 +15,7 @@ def main() -> None:
     args = parser.parse_args()
     if args.provider != "ollama" and args.provider != os.getenv("PDF_CATALOG_EXTERNAL_PROVIDER"):
         parser.error("Select the same provider in PDF_CATALOG_EXTERNAL_PROVIDER before starting.")
-    worker = os.getenv("PDF_TEST_WORKER", ".venv/bin/vgi-pdf-catalog-worker").replace("'", "''")
+    worker = os.getenv("PDF_TEST_WORKER", ".venv/bin/vgi-pdf-extractor-worker").replace("'", "''")
     file = Path("examples/scanned-invoice.pdf").read_bytes()
 
     if hashlib.sha256(file).hexdigest() != "e1d5aa8baffbd4accf62ebcf6e69146dc548c1fd1e6256fa514a12d19f52f9d7":
@@ -23,7 +23,7 @@ def main() -> None:
     os.environ["PDF_CATALOG_VISION_CACHE_TTL_SECONDS"] = "0"
     with duckdb.connect() as db:
         db.execute("CREATE EXTENSION REPOSITORY IF NOT EXISTS query.farm; INSTALL AND LOAD vgi FROM query.farm;")
-        db.execute(f"""ATTACH 'pdf_catalog' AS invoice (TYPE vgi, LOCATION '{worker}',
+        db.execute(f"""ATTACH 'pdf_extractor' AS invoice (TYPE vgi, LOCATION '{worker}',
             PDF_PATH 'examples/scanned-invoice.pdf', OCR 'auto', VISION '{args.provider}')""")
         values = db.execute("""SELECT name, value FROM invoice.extract_fields('Invoice number,Amount due',
             method := 'vision', validation := 'strict') ORDER BY name""").fetchall()

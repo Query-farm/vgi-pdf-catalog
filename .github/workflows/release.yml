@@ -37,7 +37,7 @@ jobs:
 
           # Some public PDF hosts deny requests from cloud runners. Only accept
           # the latest status for the exact tagged commit, never a branch result.
-          records=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/status" --jq '.statuses[] | select(.context=="pdf-catalog/benchmark-records") | .state' || true)
+          records=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/status" --jq '.statuses[] | select(.context=="pdf-extractor/benchmark-records") | .state' || true)
           if [ "$records" = success ]; then echo "records=passed" >> "$GITHUB_OUTPUT"; fi
 
   ci:
@@ -86,10 +86,17 @@ jobs:
           dest=$(realpath dist/v*/)
           cd build/assets
           for platform in linux_amd64 linux_arm64 osx_arm64 windows_amd64; do
-            checksum="vgi-pdf-catalog-$(basename "$dest")-$platform.sha256"
+            checksum="vgi-pdf-extractor-$(basename "$dest")-$platform.sha256"
             sha256sum --check "$checksum"
-            cat "$checksum" >> "$dest/SHA256SUMS"
-            sha256sum "$checksum" >> "$dest/SHA256SUMS"
+            # github-auto derives the archive name from the requested repo
+            # even when GitHub redirects a request for the previous name.
+            archive=$(awk '{print $2}' "$checksum")
+            legacy=${archive/vgi-pdf-extractor-/vgi-pdf-catalog-}
+            legacy_checksum=${checksum/vgi-pdf-extractor-/vgi-pdf-catalog-}
+            cp "$archive" "$legacy"
+            sha256sum "$legacy" > "$legacy_checksum"
+            cat "$checksum" "$legacy_checksum" >> "$dest/SHA256SUMS"
+            sha256sum "$checksum" "$legacy_checksum" >> "$dest/SHA256SUMS"
           done
           cp ./* "$dest/"
           cd "$dest"
@@ -101,6 +108,8 @@ jobs:
         with:
           subject-path: |
             dist/v*/*.whl
+            dist/v*/vgi-pdf-extractor-*.tar.gz
+            dist/v*/vgi-pdf-extractor-*.zip
             dist/v*/vgi-pdf-catalog-*.tar.gz
             dist/v*/vgi-pdf-catalog-*.zip
       - uses: actions/upload-artifact@v4

@@ -15,7 +15,7 @@ def check(location, archive=None):
         db.execute("INSTALL AND LOAD vgi FROM query.farm")
         if archive:
             # Use VGI's own decompressor and archive reader before publication.
-            entry = "vgi-pdf-catalog.exe" if os.name == "nt" else "vgi-pdf-catalog"
+            entry = "vgi-pdf-extractor.exe" if os.name == "nt" else "vgi-pdf-extractor"
             db.execute(
                 """
                 CREATE TABLE packages AS SELECT * FROM vgi_worker_package(
@@ -33,7 +33,8 @@ def check(location, archive=None):
 
 if __name__ == "__main__":
     if len(sys.argv) == 2:
-        check("github-auto://Query-farm/vgi-pdf-catalog@" + sys.argv[1])
+        for repo in ("vgi-pdf-extractor", "vgi-pdf-catalog"):
+            check(f"github-auto://Query-farm/{repo}@{sys.argv[1]}")
     else:
         folder = Path("build/assets")
         (checksum,) = folder.glob("*.sha256")

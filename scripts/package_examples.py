@@ -13,8 +13,8 @@ import duckdb
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
-WHEEL_NAME = f"vgi_pdf_catalog_worker-{VERSION}-py3-none-any.whl"
-LAUNCH = f"github-auto://Query-farm/vgi-pdf-catalog@v{VERSION}"
+WHEEL_NAME = f"vgi_pdf_extractor_worker-{VERSION}-py3-none-any.whl"
+LAUNCH = f"github-auto://Query-farm/vgi-pdf-extractor@v{VERSION}"
 
 
 def bundle(directory, name, sql, readme, pdfs):
@@ -22,7 +22,7 @@ def bundle(directory, name, sql, readme, pdfs):
     text = sql.read_text()
     if name == "records":
         text = (
-            text.replace(".venv/bin/vgi-pdf-catalog-worker", LAUNCH)
+            text.replace(".venv/bin/vgi-pdf-extractor-worker", LAUNCH)
             .replace("'examples/", "'")
             .replace("from the worker project root after make build", "inside the extracted directory")
         )
@@ -77,7 +77,7 @@ def main():
     )
     artifacts = [
         directory / WHEEL_NAME,
-        directory / f"vgi_pdf_catalog_worker-{VERSION}.tar.gz",
+        directory / f"vgi_pdf_extractor_worker-{VERSION}.tar.gz",
         directory / "runtime-constraints.txt",
         directory / "records.zip",
         directory / "flight-cancellations.zip",

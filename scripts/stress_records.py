@@ -32,7 +32,7 @@ def exercise(pages, folder):
     path = folder / f"{pages}.pdf"
     generate(path, pages)
     expected = 15 * pages
-    worker = os.getenv("PDF_TEST_WORKER", ".venv/bin/vgi-pdf-catalog-worker").replace("'", "''")
+    worker = os.getenv("PDF_TEST_WORKER", ".venv/bin/vgi-pdf-extractor-worker").replace("'", "''")
     done = Event()
     samples = []
     root = psutil.Process()
@@ -41,7 +41,7 @@ def exercise(pages, folder):
         while not done.wait(0.1):
             for proc in root.children(recursive=True):
                 try:
-                    if any("vgi-pdf-catalog-worker" in s for s in proc.cmdline()):
+                    if any("vgi-pdf-extractor-worker" in s for s in proc.cmdline()):
                         samples.append(proc.memory_info().rss)
                 except psutil.NoSuchProcess, psutil.AccessDenied:
                     continue

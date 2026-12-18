@@ -80,7 +80,7 @@ jobs:
         run: |
           if [ "$RUNNER_OS" = "Windows" ]; then bin="$PWD/.venv/Scripts"; tools="$PWD/.tools/Scripts"; exe=.exe
           else bin="$PWD/.venv/bin"; tools="$PWD/.tools/bin"; exe=""; fi
-          export WORKER="$bin/vgi-pdf-catalog-worker$exe"
+          export WORKER="$bin/vgi-pdf-extractor-worker$exe"
           export HAYBARN_UNITTEST="$tools/haybarn-unittest$exe"
           export RECIPES_WORKER="$bin/python$exe $PWD/examples/run.py"
           if [ "$RUNNER_OS" = "Windows" ]; then
@@ -107,7 +107,7 @@ jobs:
         run: python3 -c 'import tomllib; print("fail_on=" + tomllib.load(open("vgi-lint.toml", "rb")).get("fail_on", "error"))' >> "$GITHUB_OUTPUT"
       - uses: Query-farm/vgi-lint-check@v2
         with:
-          location: ${{ github.workspace }}/.venv/bin/vgi-pdf-catalog-worker
+          location: ${{ github.workspace }}/.venv/bin/vgi-pdf-extractor-worker
           # Set in vgi-lint.toml, so local runs and CI agree.
           fail-on: ${{ steps.lintcfg.outputs.fail_on }}
           # Set to false if your examples need real credentials or network access.

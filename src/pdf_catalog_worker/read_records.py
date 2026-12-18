@@ -427,7 +427,7 @@ def native(key: bytes, spec: Plan) -> pa.Table:
     return render(key, spec, records)
 
 
-_QUERY = "SELECT _page, report_type FROM pdf_catalog.main.read_records(starts_with := 'Report type') ORDER BY _page"
+_QUERY = "SELECT _page, report_type FROM pdf_extractor.main.read_records(starts_with := 'Report type') ORDER BY _page"
 _DESC = (
     "Query record_types for available kinds. Read records.<kind> directly or use kind for validation. "
     "Use starts_with to group repeated labels yourself. "
@@ -452,7 +452,7 @@ class ReadRecords(TableFunctionGenerator[RecordArgs, Offset]):
                     {"description": "Read repeated labels with their source pages", "sql": _QUERY},
                     {
                         "description": "Count labeled blocks from the records schema",
-                        "sql": "SELECT count(*) FROM pdf_catalog.records.read_records(starts_with := 'Report type')",
+                        "sql": "SELECT count(*) FROM pdf_extractor.records.read_records(starts_with := 'Report type')",
                     },
                 ]
             ),

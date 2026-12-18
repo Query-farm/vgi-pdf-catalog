@@ -3,7 +3,7 @@
 # Anything else is exec'd as-is (debugging).
 set -e
 case "${1:-http}" in
-  http)  [ $# -gt 0 ] && shift; exec vgi-pdf-catalog-worker --http --host 0.0.0.0 --port "${PORT:-8000}" "$@" ;;
-  stdio) shift; exec vgi-pdf-catalog-worker "$@" ;;
+  http)  [ $# -gt 0 ] && shift; exec vgi-pdf-extractor-worker --http --host 0.0.0.0 --port "${PORT:-8000}" "$@" ;;
+  stdio) shift; exec vgi-pdf-extractor-worker "$@" ;;
   *)     exec "$@" ;;
 esac

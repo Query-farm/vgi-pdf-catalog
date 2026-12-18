@@ -1,21 +1,21 @@
 {
   "schema_version": 1,
-  "catalog": "pdf_catalog",
-  "worker": [".venv/bin/vgi-pdf-catalog-worker"],
+  "catalog": "pdf_extractor",
+  "worker": [".venv/bin/vgi-pdf-extractor-worker"],
   "checks": [
-    {"name":"record type discovery on a grid-only PDF","sql":"SELECT count(*) FROM pdf_catalog.main.record_types","rows":[[0]]},
-    {"name":"labeled records","sql":"SELECT _page, report_type FROM pdf_catalog.main.read_records(starts_with := 'Report type', columns := {'Report type':'VARCHAR'}, expected_rows := 2, validation := 'strict') ORDER BY _page","rows":[[1,"Fictional sales example"],[2,"Fictional sales example"]]},
-    {"name":"lookup anywhere","sql":"SELECT sum(units) FROM pdf_catalog.main.read_table('Q2')","rows":[[32]]},
-    {"name":"table path","sql":"SELECT sum(units) FROM pdf_catalog.main.read_table('/document/page[1]/table[1]')","rows":[[25]]},
-    {"name":"lookup candidates","sql":"SELECT locator FROM pdf_catalog.main.find_tables('sales') ORDER BY page","rows":[["/document/page[1]/table[1]"],["/document/page[2]/table[1]"]]},
-    {"name":"label lookup", "sql":"SELECT sum(units) FROM pdf_catalog.main.read_table(2, 'sales')","rows":[[32]]},
-    {"name":"schema discovery", "sql":"SHOW TABLES FROM pdf_catalog.extracted", "rows":[["page_001_table_01"],["page_002_table_01"]]},
-    {"name":"typed physical table", "sql":"SELECT sum(units) FROM pdf_catalog.extracted.page_002_table_01", "rows":[[32]]},
-    {"name":"dynamic grid", "sql":"SELECT product, units FROM pdf_catalog.main.read_table(2, 1) ORDER BY product", "rows":[["Apples",17],["Pears",9],["Plums",6]]},
-    {"name":"typed revenue", "sql":"SELECT _page, sum(units*unit_price)::VARCHAR FROM pdf_catalog.main.data GROUP BY _page ORDER BY _page", "rows":[[1,"100.25"],[2,"127.00"]]},
-    {"name":"search", "sql":"SELECT page,line_no FROM pdf_catalog.main.search('returns') ORDER BY page", "rows":[[1,7],[2,7]]},
-    {"name":"page text", "sql":"SELECT page FROM pdf_catalog.main.pages WHERE text ILIKE '%Returns are excluded%' ORDER BY page", "rows":[[1],[2]]},
-    {"name":"source values", "sql":"SELECT value FROM pdf_catalog.main.cells WHERE page = 1 AND row_no=2 ORDER BY col_no", "rows":[["Apples"],["12"],["3.50"]]},
-    {"name":"quarterly changes", "sql":"SELECT a.product, b.units::INT - a.units::INT AS gain FROM pdf_catalog.main.page_1_table_1 a JOIN pdf_catalog.main.page_2_table_1 b USING(product) ORDER BY gain DESC, a.product", "rows":[["Apples",5],["Pears",1],["Plums",1]]}
+    {"name":"record type discovery on a grid-only PDF","sql":"SELECT count(*) FROM pdf_extractor.main.record_types","rows":[[0]]},
+    {"name":"labeled records","sql":"SELECT _page, report_type FROM pdf_extractor.main.read_records(starts_with := 'Report type', columns := {'Report type':'VARCHAR'}, expected_rows := 2, validation := 'strict') ORDER BY _page","rows":[[1,"Fictional sales example"],[2,"Fictional sales example"]]},
+    {"name":"lookup anywhere","sql":"SELECT sum(units) FROM pdf_extractor.main.read_table('Q2')","rows":[[32]]},
+    {"name":"table path","sql":"SELECT sum(units) FROM pdf_extractor.main.read_table('/document/page[1]/table[1]')","rows":[[25]]},
+    {"name":"lookup candidates","sql":"SELECT locator FROM pdf_extractor.main.find_tables('sales') ORDER BY page","rows":[["/document/page[1]/table[1]"],["/document/page[2]/table[1]"]]},
+    {"name":"label lookup", "sql":"SELECT sum(units) FROM pdf_extractor.main.read_table(2, 'sales')","rows":[[32]]},
+    {"name":"schema discovery", "sql":"SHOW TABLES FROM pdf_extractor.extracted", "rows":[["page_001_table_01"],["page_002_table_01"]]},
+    {"name":"typed physical table", "sql":"SELECT sum(units) FROM pdf_extractor.extracted.page_002_table_01", "rows":[[32]]},
+    {"name":"dynamic grid", "sql":"SELECT product, units FROM pdf_extractor.main.read_table(2, 1) ORDER BY product", "rows":[["Apples",17],["Pears",9],["Plums",6]]},
+    {"name":"typed revenue", "sql":"SELECT _page, sum(units*unit_price)::VARCHAR FROM pdf_extractor.main.data GROUP BY _page ORDER BY _page", "rows":[[1,"100.25"],[2,"127.00"]]},
+    {"name":"search", "sql":"SELECT page,line_no FROM pdf_extractor.main.search('returns') ORDER BY page", "rows":[[1,7],[2,7]]},
+    {"name":"page text", "sql":"SELECT page FROM pdf_extractor.main.pages WHERE text ILIKE '%Returns are excluded%' ORDER BY page", "rows":[[1],[2]]},
+    {"name":"source values", "sql":"SELECT value FROM pdf_extractor.main.cells WHERE page = 1 AND row_no=2 ORDER BY col_no", "rows":[["Apples"],["12"],["3.50"]]},
+    {"name":"quarterly changes", "sql":"SELECT a.product, b.units::INT - a.units::INT AS gain FROM pdf_extractor.main.page_1_table_1 a JOIN pdf_extractor.main.page_2_table_1 b USING(product) ORDER BY gain DESC, a.product", "rows":[["Apples",5],["Pears",1],["Plums",1]]}
   ]
 }

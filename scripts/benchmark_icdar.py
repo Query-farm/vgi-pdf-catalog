@@ -57,7 +57,7 @@ def compare(
     actual: CellBag = Counter()
     actual_rows: RowBag = Counter()
     path = str(filename).replace("'", "''")
-    db.execute(f"ATTACH '{path}' AS pdf (TYPE vgi, LOCATION '.venv/bin/vgi-pdf-catalog-worker')")
+    db.execute(f"ATTACH '{path}' AS pdf (TYPE vgi, LOCATION '.venv/bin/vgi-pdf-extractor-worker')")
     try:
         grids = db.execute("SELECT page, table_no, row_count, column_count FROM pdf.tables ORDER BY 1,2").fetchall()
         names = {

@@ -5,7 +5,7 @@ INSTALL AND LOAD vgi FROM query.farm;
 
 ATTACH 'january.pdf' AS flight_report (
   TYPE vgi,
-  LOCATION 'github-auto://Query-farm/vgi-pdf-catalog@v0.2.3'
+  LOCATION 'github-auto://Query-farm/vgi-pdf-extractor@v0.2.4'
 );
 
 -- To browse every grid interactively, run SHOW TABLES FROM flight_report.extracted;
@@ -51,7 +51,7 @@ ORDER BY col_no;
 -- The same table was on a different page the previous month.
 ATTACH 'december.pdf' AS prior_report (
   TYPE vgi,
-  LOCATION 'github-auto://Query-farm/vgi-pdf-catalog@v0.2.3'
+  LOCATION 'github-auto://Query-farm/vgi-pdf-extractor@v0.2.4'
 );
 
 CREATE TEMP TABLE dec_flights AS

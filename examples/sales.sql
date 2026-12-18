@@ -1,10 +1,10 @@
--- Run in the vgi-pdf-catalog project directory with DuckDB 2.0.1.
+-- Run in the vgi-pdf-extractor project directory with DuckDB 2.0.1.
 CREATE EXTENSION REPOSITORY IF NOT EXISTS query.farm;
 INSTALL AND LOAD vgi FROM query.farm;
 
 ATTACH 'src/pdf_catalog_worker/sales.pdf' AS report (
   TYPE vgi,
-  LOCATION '.venv/bin/vgi-pdf-catalog-worker'
+  LOCATION '.venv/bin/vgi-pdf-extractor-worker'
 );
 
 -- Discover the typed tables in this PDF. Pick the first name from the list.

@@ -8,8 +8,8 @@ FROM python:3.14-slim
 
 ARG VERSION=0.0.0
 ARG GIT_COMMIT=unknown
-LABEL org.opencontainers.image.title="vgi-pdf-catalog-worker" \
-      org.opencontainers.image.description="Read PDF catalogs locally in DuckDB using VGI" \
+LABEL org.opencontainers.image.title="vgi-pdf-extractor-worker" \
+      org.opencontainers.image.description="Extract tables, records and document structure from PDFs in DuckDB" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${GIT_COMMIT}" \
       org.opencontainers.image.licenses="0BSD"

@@ -9,11 +9,11 @@ import duckdb
 
 def main() -> None:
     """Verify the good invoice and reject a single wrong unit before COMMIT."""
-    path = os.getenv("PDF_TEST_WORKER", ".venv/bin/vgi-pdf-catalog-worker").replace("'", "''")
-    sql = Path("examples/validated-invoice.sql").read_text().replace(".venv/bin/vgi-pdf-catalog-worker", path)
+    path = os.getenv("PDF_TEST_WORKER", ".venv/bin/vgi-pdf-extractor-worker").replace("'", "''")
+    sql = Path("examples/validated-invoice.sql").read_text().replace(".venv/bin/vgi-pdf-extractor-worker", path)
     with duckdb.connect() as db:
         assert db.execute(sql).fetchall() == [("48217", Decimal("105.50"), Decimal("105.50"))]
-        db.execute(f"ATTACH 'pdf_catalog' AS bundled (TYPE vgi, LOCATION '{path}')")
+        db.execute(f"ATTACH 'pdf_extractor' AS bundled (TYPE vgi, LOCATION '{path}')")
         assert db.execute("SELECT count(*) FROM bundled.tables").fetchone() == (2,)
         db.execute("DROP TABLE verified_invoice")
         db.execute("BEGIN TRANSACTION")

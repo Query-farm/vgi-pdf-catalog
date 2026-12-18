@@ -1,13 +1,24 @@
-# name: test/sql/pdf_catalog.test
+# name: test/sql/pdf_extractor.test
 # description: Read the bundled two-page sales report through every transport.
-# group: [pdf_catalog]
+# group: [pdf_extractor]
 
 require vgi
 
 require-env PDF_CATALOG_WORKER
 
 statement ok
-ATTACH 'pdf_catalog' AS report (TYPE vgi, LOCATION '{PDF_CATALOG_WORKER}');
+ATTACH 'pdf_catalog' AS legacy_report (TYPE vgi, LOCATION '{PDF_CATALOG_WORKER}');
+
+query II
+SELECT page_count, table_count FROM legacy_report.document;
+----
+2	2
+
+statement ok
+DETACH legacy_report;
+
+statement ok
+ATTACH 'pdf_extractor' AS report (TYPE vgi, LOCATION '{PDF_CATALOG_WORKER}');
 
 query T
 SELECT value FROM report.main.metadata WHERE property = 'Title';

@@ -3,9 +3,9 @@
 CREATE EXTENSION REPOSITORY IF NOT EXISTS query.farm;
 INSTALL AND LOAD vgi FROM query.farm;
 
-ATTACH 'pdf_catalog' AS invoice (
+ATTACH 'pdf_extractor' AS invoice (
   TYPE vgi,
-  LOCATION '.venv/bin/vgi-pdf-catalog-worker',
+  LOCATION '.venv/bin/vgi-pdf-extractor-worker',
   PDF_PATH 'examples/scanned-invoice.pdf',
   OCR 'auto'
 );

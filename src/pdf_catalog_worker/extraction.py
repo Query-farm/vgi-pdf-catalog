@@ -262,7 +262,7 @@ _COLUMNS = [
     ("viewer_url", "VARCHAR", VIEWER_DOC),
 ]
 _TYPES: dict[str, pa.DataType] = {"VARCHAR": pa.string(), "INTEGER": pa.int32(), "DOUBLE": pa.float64()}
-_QUERY = "SELECT name, value FROM pdf_catalog.main.extract_fields('Report type', page := 1) ORDER BY name"
+_QUERY = "SELECT name, value FROM pdf_extractor.main.extract_fields('Report type', page := 1) ORDER BY name"
 _DESCRIPTION = (
     "Method vision submits one page image to the configured provider for direct transcription. "
     "By default find exact page fields first. With AGENT set to ollama on a local attachment, ask the model for "

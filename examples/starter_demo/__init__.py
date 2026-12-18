@@ -1,1 +1,1 @@
-"""VGI pdf_catalog worker package."""
+"""VGI pdf_extractor worker package."""

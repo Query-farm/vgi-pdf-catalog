@@ -48,7 +48,7 @@ jobs:
     uses: Query-farm/vgi-actions/.github/workflows/docker-publish.yml@v1
     secrets: inherit
     with:
-      image_name: vgi-pdf-catalog-worker
+      image_name: vgi-pdf-extractor-worker
       smoke_import: "pdf_catalog_worker, vgi, pyarrow"
       health_port: "8000"
       version_check_cmd: "ci/check-version.sh"
