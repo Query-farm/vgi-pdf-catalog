@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Allow the release workflow to reuse a successful native record benchmark on the same commit when a PDF host refuses downloads from GitHub runners. The 0.2.0 tag did not publish because a fixture request returned HTTP 403.
+
 ## 0.2.0
 
 - List detected kinds in `record_types`, query their tables under `records` and use [`read_records`](README.md#query-repeated-records) for typed multi-page imports, nested blocks and invoice reconciliation.

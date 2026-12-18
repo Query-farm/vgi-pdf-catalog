@@ -1,6 +1,6 @@
 [project]
 name = "vgi-pdf-catalog-worker"
-version = "0.2.0"
+version = "0.2.1"
 description = "Browse a PDF in DuckDB as a read-only catalog with pages, words and extracted tables."
 readme = "README.md"
 license = "0BSD"

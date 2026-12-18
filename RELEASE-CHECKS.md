@@ -1,4 +1,4 @@
-# PDF catalog 0.2.0 release checks
+# PDF catalog 0.2.1 release checks
 
 This release targets trusted local DuckDB sessions. Qualify each document layout before unattended import. The HTTP and launch transports serve the packaged demonstration. See the [operating guide](OPERATIONS.md) for deployment and rejected records.
 
@@ -37,7 +37,7 @@ The local [stress test](scripts/stress_records.py) read 4,500 distinct employees
 
 1. Run `make check` for static checks, Python tests, SQLLogicTest over stdio, launch and HTTP, and VGI metadata checks.
 2. Run `make release-local` for the source archive, wheel, runtime constraints, both extracted SQL demos and SHA-256 checksums. The isolated worker checks use DuckDB 2.0.1, local OCR, transaction rollback and provider fixtures.
-3. The release workflow requires CI and runs `make -j1 test-pdf-corpus benchmark-icdar test-layouts benchmark-records stress-records` before packaging. Publication requires these checks to pass.
+3. The release workflow requires CI and runs `make -j1 test-pdf-corpus benchmark-icdar test-layouts benchmark-records stress-records` before packaging. Publication requires these checks to pass. If a PDF host blocks cloud downloads, a maintainer with verified cached inputs can run `bash ci/verify-records.sh` on the release commit before tagging. The script tests a clean archive of that commit and posts the `pdf-catalog/benchmark-records` commit status only after both baseline comparisons pass. The workflow runs the benchmarks itself when there is no successful result for that exact commit.
 4. Only a version tag triggers GitHub Release creation and upload. The workflow checks the tag, signs the artifacts and attests the wheel. A local build has checksums but no release signatures.
 
 Local verification used Apple Silicon, Python 3.14, vgi-python 0.55.0 and vgi-rpc 0.57.0. The [verification manifest](vgi-worker.json) contains executable SQL assertions. A previous run of the 67-document ICDAR benchmark reported no per-file regressions. The release workflow checks the larger mixed PDF suite before distribution.

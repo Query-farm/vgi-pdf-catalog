@@ -13,4 +13,4 @@ The U.S. Department of Transportation Office of Aviation Consumer Protection pub
 
 Use Table 6A for the operating carrier. Table 6 groups flights by the marketing carrier and covers a different set of operations. Only compare carriers present in both reports. The two months cannot tell us why a flight was cancelled.
 
-In the source repository, run `make test-flights` to download the originals, check both hashes and run the same queries against your local build. The release includes a [ready-to-run ZIP](https://github.com/Query-farm/vgi-pdf-catalog/releases/download/v0.2.0/flight-cancellations.zip).
+In the source repository, run `make test-flights` to download the originals, check both hashes and run the same queries against your local build. The release includes a [ready-to-run ZIP](https://github.com/Query-farm/vgi-pdf-catalog/releases/download/v0.2.1/flight-cancellations.zip).
