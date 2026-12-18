@@ -4,7 +4,7 @@ This release targets trusted local DuckDB sessions. Qualify each document layout
 
 ## Inspect the shipped examples
 
-Unzip `records.zip` into a fresh folder, change to that folder and run `duckdb -bail :memory: < records.sql`. The [source walkthrough](examples/records.sql) uses the checkout's worker. Each ZIP pins the matching github-auto release. Before publication, the demo checks substitute the installed wheel for that location. The native workflow unpacks the executable archives independently and checks both extraction modes in stock DuckDB. After publication, dispatch Native workers with the release tag to verify the public downloads. All example data stays local.
+Unzip `records.zip` into a fresh folder, change to that folder and run `duckdb -bail :memory: < records.sql`. The [source walkthrough](examples/records.sql) uses the checkout's worker. Each ZIP pins the matching github-auto release. Before publication, the demo checks substitute the installed wheel for that location. Before publishing, the native workflow uses VGI’s archive reader in stock DuckDB to open each platform package and check tables and records. After publication it repeats the queries through the public github-auto location. To repeat that check manually, dispatch Native workers with the release tag. All example data stays local.
 
 For the shipment regression, two shipments each contain one package. The second heading changes from “Shipment ID” to “Shipment number”. When the reader expects the first spelling it must stop using the first parent's ID. The [installed-wheel test](scripts/check_records.py) checks for a NULL parent and a review status on the second package. Strict validation must reject the read even with `LIMIT 1`.
 
@@ -38,7 +38,7 @@ The local [stress test](scripts/stress_records.py) read 4,500 distinct employees
 1. Run `make check` for static checks, Python tests, SQLLogicTest over stdio, launch and HTTP, and VGI metadata checks.
 2. Run `make release-local` for the source archive, wheel, runtime constraints, both extracted SQL demos and SHA-256 checksums. The isolated worker checks use DuckDB 2.0.1, local OCR, transaction rollback and provider fixtures.
 3. The release workflow requires CI and runs `make -j1 test-pdf-corpus benchmark-icdar test-layouts benchmark-records stress-records` before packaging. Publication requires these checks to pass. If a PDF host blocks cloud downloads, a maintainer with verified cached inputs can run `bash ci/verify-records.sh` on the release commit before tagging. The script tests a clean archive of that commit and posts the `pdf-catalog/benchmark-records` commit status only after both baseline comparisons pass. The workflow runs the benchmarks itself when there is no successful result for that exact commit.
-4. Only a version tag triggers GitHub Release creation and upload. The workflow checks the tag, signs the artifacts and attests the wheel. A local build has checksums but no release signatures.
+4. Only a version tag triggers GitHub Release creation and upload. The workflow checks the tag, signs the artifacts and attests the wheel and platform archives. A local build has checksums but no release signatures.
 
 Local verification used Apple Silicon, Python 3.14, vgi-python 0.55.0 and vgi-rpc 0.57.0. The [verification manifest](vgi-worker.json) contains executable SQL assertions. A previous run of the 67-document ICDAR benchmark reported no per-file regressions. The release workflow checks the larger mixed PDF suite before distribution.
 
@@ -91,3 +91,9 @@ The [CORD v2 results](benchmarks/cord-v2.json) cover both complete evaluation sp
 Of 193 eligible receipts, 181 matched the printed total annotation after removing whitespace. Of the 12 mismatches, eight retained the same digits with different formatting or symbols, two had digits matching a cash amount instead of the grand total, and two had other digit differences. The diagnostic comparison strips nondigits. **Equal digits cannot establish equal amounts** because punctuation can change decimal placement. All 12 still count as errors.
 
 The model's descriptive prompt supplied no exact source label. Strict validation would accept zero of these requests. For automatic processing, select printed labels from a known layout and reconcile the total to independently read line items. Keep unconfirmed transcriptions in a review queue.
+
+## Verifying the v0.2.3 packages
+
+The original macOS and Linux gzip headers included a filename field that VGI rejected. The [repackaging workflow](https://github.com/Query-farm/vgi-pdf-catalog/actions/runs/50342472156) removed that field, compared the decompressed bytes against the originals and signed the replacement archives, sidecars and checksum manifest. The release tag and executable contents are unchanged. Use the current checksums and bundles from the release.
+
+For those seven files, the Sigstore certificate identity is `https://github.com/Query-farm/vgi-pdf-catalog/.github/workflows/repair-gzip.yml@refs/heads/main` at commit `e4e9b7dc5e4f2b52cf216408f94d3f08b58c620b`. The other v0.2.3 artifacts use `https://github.com/Query-farm/vgi-pdf-catalog/.github/workflows/release.yml@refs/tags/v0.2.3`. Both use the issuer `https://token.actions.githubusercontent.com`.
